@@ -8,7 +8,7 @@
   </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tally Admin หลัก - จัดการห้องทีม</title>
+  <title>Tally Admin หลัก - OSEE GoStream</title>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -19,7 +19,7 @@
       margin: 0;
       padding: 18px;
     }
-    .wrap { max-width: 1220px; margin: 0 auto; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
     .topbar {
       display: flex;
       flex-wrap: wrap;
@@ -39,11 +39,11 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 330px 1fr;
+      grid-template-columns: 320px 1fr;
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 840px) {
+    @media (max-width: 820px) {
       .layout { grid-template-columns: 1fr; }
     }
 
@@ -88,11 +88,11 @@
     .btn-off { background: #374151; }
     .btn-warn { background: #b45309; }
     .btn-danger { background: #b91c1c; }
-    .btn-sm { padding: 7px 10px; font-size: 12px; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
 
     .room-cards {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
       gap: 14px;
     }
     .room-card {
@@ -119,24 +119,6 @@
       background: #1e293b;
       color: #cbd5e1;
       white-space: nowrap;
-    }
-    .switcher-box {
-      background: #161923;
-      border: 1px solid #2d3748;
-      border-radius: 8px;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .switcher-row {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .switcher-row select, .switcher-row input {
-      padding: 6px 8px;
-      font-size: 12px;
     }
 
     .link-group {
@@ -187,7 +169,7 @@
   <div class="wrap">
     <div class="topbar">
       <div>
-        <h1>Tally Admin หลัก — จัดการห้องทีมและ Switcher</h1>
+        <h1>Tally Admin หลัก — OSEE GoStream</h1>
         <div class="sub">
           <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">กำลังเชื่อมต่อ Firebase...</span></span>
           <span>จำนวนห้องทั้งหมด: <strong id="roomCount">0</strong> ห้อง</span>
@@ -212,21 +194,6 @@
             <input id="newRoomName" placeholder="เช่น ทีมถ่ายทอดสด 1" required />
           </div>
           <div class="field">
-            <label for="newSwitcherType">รุ่น Switcher ที่ใช้</label>
-            <select id="newSwitcherType">
-              <option value="gostream">OSEE GoStream</option>
-              <option value="feelworld_l1">1. FEELWORLD LIVEPRO L1</option>
-              <option value="cinetreak_mixer_plus">2. CineTreak Mixer Plus</option>
-              <option value="atem">3. Blackmagic ATEM</option>
-              <option value="devicewell_hds7105p">4. Devicewell HDS7105P</option>
-              <option value="rgblink_mini_v3">5. RGBlink MINI V3</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="newSwitcherIp">IP Address ของ Switcher (จำเป็นสำหรับ ATEM)</label>
-            <input id="newSwitcherIp" placeholder="เช่น 192.168.1.240 (เว้นว่างได้)" />
-          </div>
-          <div class="field">
             <label for="newRoomPass">รหัสผ่านเข้า Admin ห้องย่อย (เว้นว่างได้)</label>
             <input id="newRoomPass" type="text" placeholder="เช่น 1234" autocomplete="off" />
           </div>
@@ -242,7 +209,7 @@
         </form>
       </div>
 
-      <!-- ฝั่งขวา: รายการห้องพร้อมลิงก์และตั้งค่า Switcher -->
+      <!-- ฝั่งขวา: รายการห้อง -->
       <div class="panel">
         <h2>รายการห้องย่อย</h2>
         <div id="roomsContainer" class="room-cards">
@@ -265,15 +232,6 @@
       messagingSenderId: "726565573886",
       appId: "1:726565573886:web:9004a4f515ec3a53cd81af"
     };
-
-    const SWITCHERS = [
-      { value: 'gostream', label: 'OSEE GoStream' },
-      { value: 'feelworld_l1', label: '1. FEELWORLD LIVEPRO L1' },
-      { value: 'cinetreak_mixer_plus', label: '2. CineTreak Mixer Plus' },
-      { value: 'atem', label: '3. Blackmagic ATEM' },
-      { value: 'devicewell_hds7105p', label: '4. Devicewell HDS7105P' },
-      { value: 'rgblink_mini_v3', label: '5. RGBlink MINI V3' }
-    ];
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -302,12 +260,6 @@
       return String(str).replace(/[&<>"']/g, (m) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       })[m]);
-    }
-
-    function buildSwitcherOptions(selected) {
-      return SWITCHERS.map((s) =>
-        `<option value="${s.value}" ${s.value === selected ? 'selected' : ''}>${s.label}</option>`
-      ).join('');
     }
 
     onValue(ref(db, '.info/connected'), (snap) => {
@@ -341,8 +293,6 @@
         const hasPass = Boolean(room.password && String(room.password).length > 0);
         const adminUrl = getRoomAdminUrl(id);
         const roomUrl = getRoomPageUrl(id);
-        const swType = room.switcherType || 'gostream';
-        const swIp = room.switcherIp || '';
         const updatedText = room.updatedAt ? new Date(room.updatedAt).toLocaleTimeString('th-TH') : '-';
 
         const card = document.createElement('div');
@@ -354,19 +304,6 @@
               <div class="room-meta">ID: ${escapeHtml(id)} · ${room.camCount || 4} กล้อง · ${updatedText}</div>
             </div>
             <span class="lock-badge">${hasPass ? '🔒 มีรหัส' : '🔓 เปิด'}</span>
-          </div>
-
-          <div class="switcher-box">
-            <div class="link-group-label" style="margin:0;">รุ่น Switcher ประจำห้อง</div>
-            <div class="switcher-row">
-              <select data-sw-select="${escapeHtml(id)}">
-                ${buildSwitcherOptions(swType)}
-              </select>
-            </div>
-            <div class="switcher-row">
-              <input type="text" data-sw-ip="${escapeHtml(id)}" value="${escapeHtml(swIp)}" placeholder="IP Switcher (สำหรับ ATEM)" />
-              <button type="button" class="btn-blue btn-sm" data-sw-save="${escapeHtml(id)}">บันทึก</button>
-            </div>
           </div>
 
           <div class="link-group">
@@ -406,8 +343,6 @@
       e.preventDefault();
       const roomId = sanitizeRoomId(document.getElementById('newRoomId').value);
       const roomName = document.getElementById('newRoomName').value.trim();
-      const switcherType = document.getElementById('newSwitcherType').value;
-      const switcherIp = document.getElementById('newSwitcherIp').value.trim();
       const roomPass = document.getElementById('newRoomPass').value;
       const camCount = Number(document.getElementById('newRoomCams').value) || 4;
 
@@ -421,8 +356,6 @@
 
       await set(ref(db, `gostream_tally/rooms/${roomId}`), {
         name: roomName || roomId,
-        switcherType,
-        switcherIp,
         password: roomPass || '',
         camCount,
         cams: initCams,
@@ -436,22 +369,6 @@
     });
 
     roomsContainer.addEventListener('click', async (e) => {
-      const saveSwBtn = e.target.closest('button[data-sw-save]');
-      if (saveSwBtn) {
-        const id = saveSwBtn.dataset.swSave;
-        const selectEl = roomsContainer.querySelector(`select[data-sw-select="${id}"]`);
-        const ipEl = roomsContainer.querySelector(`input[data-sw-ip="${id}"]`);
-        await update(ref(db, `gostream_tally/rooms/${id}`), {
-          switcherType: selectEl.value,
-          switcherIp: ipEl.value.trim(),
-          updatedAt: Date.now()
-        });
-        const orig = saveSwBtn.textContent;
-        saveSwBtn.textContent = 'บันทึกแล้ว';
-        setTimeout(() => (saveSwBtn.textContent = orig), 1200);
-        return;
-      }
-
       const copyBtn = e.target.closest('button[data-copy]');
       if (copyBtn) {
         await navigator.clipboard.writeText(copyBtn.dataset.copy);
