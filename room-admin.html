@@ -98,6 +98,23 @@
     }
     .cmd-box span { flex: 1; word-break: break-all; }
 
+    /* แถบแจ้งเตือนข้อความตอบกลับล่าสุดจากมือถือ */
+    .reply-alert-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #064e3b;
+      border: 1px solid #10b981;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+    .reply-alert-bar.show { display: flex; }
+    .reply-alert-text strong { color: #6ee7b7; }
+    .reply-alert-time { font-size: 12px; color: #a7f3d0; margin-left: 8px; }
+
     /* กล่องสถานะด่วนและข้อความประกาศทุกเครื่อง */
     .broadcast-box {
       background: #0f1117;
@@ -185,6 +202,40 @@
       color: #cbd5e1;
       border: 1px solid #334155;
       font-weight: 600;
+    }
+
+    /* กล่องข้อความตอบกลับจากตากล้อง */
+    .cam-reply-box {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid #10b981;
+      border-radius: 8px;
+      padding: 7px 9px;
+      text-align: left;
+      font-size: 13px;
+    }
+    .cam-reply-box.show { display: flex; }
+    .cam-reply-box.reply-no {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: #ef4444;
+    }
+    .cam-reply-content {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+    .cam-reply-text { font-weight: 700; color: #ecfdf5; }
+    .cam-reply-box.reply-no .cam-reply-text { color: #fecaca; }
+    .cam-reply-time { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .cam-reply-clear {
+      padding: 4px 8px;
+      font-size: 11px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      flex-shrink: 0;
     }
 
     .cam-msg-box {
@@ -337,6 +388,12 @@
         <button class="btn-off btn-sm" id="copyCmdBtn">คัดลอกคำสั่ง</button>
       </div>
 
+      <!-- แถบข้อความตอบกลับล่าสุดจากมือถือ -->
+      <div class="reply-alert-bar" id="replyAlertBar">
+        <div class="reply-alert-text" id="replyAlertText"></div>
+        <button type="button" class="btn-off btn-sm" id="clearAllRepliesBtn">ล้างข้อความตอบกลับทั้งหมด</button>
+      </div>
+
       <!-- ปุ่มสถานะที่ใช้ประจำและส่งข้อความทุกเครื่อง -->
       <div class="broadcast-box">
         <div class="broadcast-head">
@@ -374,7 +431,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, update, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, update, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDcs-KtuVNXrp34_Qxpo0tc3ScU6jBHUek",
@@ -408,6 +465,8 @@
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
     const bridgeCmdEl = document.getElementById('bridgeCmd');
+    const replyAlertBar = document.getElementById('replyAlertBar');
+    const replyAlertText = document.getElementById('replyAlertText');
     const activeStatusTag = document.getElementById('activeStatusTag');
     const broadcastInput = document.getElementById('broadcastInput');
     const camGridEl = document.getElementById('camGrid');
@@ -419,6 +478,30 @@
 
     let roomData = null;
     let renderedCamCount = 0;
+    let seenReplyTimestamps = {};
+    let isFirstLoad = true;
+
+    function playReplyBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (e) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
 
     function getCamUrl(camId) {
       return `${new URL('./cam.html', window.location.href).href}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
@@ -452,6 +535,15 @@
             <a href="${camUrl}" target="_blank">เปิดจอ</a>
             <button type="button" data-qr="${i}">QR Code</button>
           </div>
+
+          <div class="cam-reply-box" id="cam-reply-box-${i}">
+            <div class="cam-reply-content">
+              <div class="cam-reply-text" id="cam-reply-text-${i}"></div>
+              <div class="cam-reply-time" id="cam-reply-time-${i}"></div>
+            </div>
+            <button type="button" class="cam-reply-clear" data-clear-reply="${i}">ปิด</button>
+          </div>
+
           <div class="cam-msg-box">
             <div class="cam-msg-preview" id="cam-msg-preview-${i}"></div>
             <div class="cam-msg-row">
@@ -494,6 +586,7 @@
       const camCount = Number(roomData.camCount) || 4;
       const cams = roomData.cams || {};
       const camMessages = roomData.camMessages || {};
+      const camReplies = roomData.camReplies || {};
       const overlay = roomData.statusOverlay;
       const hasPass = Boolean(roomData.password && String(roomData.password).length > 0);
 
@@ -516,10 +609,16 @@
         buildCamCards(camCount);
       }
 
+      let latestReply = null;
+      let hasNewReply = false;
+
       for (let i = 1; i <= camCount; i++) {
         const card = document.getElementById(`cam-card-${i}`);
         const stateText = document.getElementById(`cam-state-text-${i}`);
         const msgPreview = document.getElementById(`cam-msg-preview-${i}`);
+        const replyBox = document.getElementById(`cam-reply-box-${i}`);
+        const replyTextEl = document.getElementById(`cam-reply-text-${i}`);
+        const replyTimeEl = document.getElementById(`cam-reply-time-${i}`);
         if (!card || !stateText) continue;
 
         const state = cams[i] || 0;
@@ -527,8 +626,42 @@
         stateText.textContent = state === 2 ? 'ON AIR (PGM)' : state === 1 ? 'PREVIEW (PVW)' : 'STANDBY';
 
         const msg = camMessages[i] || '';
-        msgPreview.textContent = msg ? `กำลังแสดง: "${msg}"` : '';
+        msgPreview.textContent = msg ? `ส่งถึงจอ: "${msg}"` : '';
+
+        const reply = camReplies[i];
+        if (reply && reply.text) {
+          const ts = Number(reply.updatedAt) || 0;
+          const timeStr = ts ? new Date(ts).toLocaleTimeString('th-TH') : '';
+          replyBox.className = 'cam-reply-box show' + (reply.text.includes('ไม่ได้') ? ' reply-no' : '');
+          replyTextEl.textContent = `ตอบกลับ: ${reply.text}`;
+          replyTimeEl.textContent = timeStr ? `เวลา ${timeStr}` : '';
+
+          if (!isFirstLoad && ts > (seenReplyTimestamps[i] || 0)) {
+            hasNewReply = true;
+          }
+          seenReplyTimestamps[i] = ts;
+
+          if (!latestReply || ts > latestReply.ts) {
+            latestReply = { camId: i, text: reply.text, timeStr, ts };
+          }
+        } else {
+          replyBox.className = 'cam-reply-box';
+          seenReplyTimestamps[i] = 0;
+        }
       }
+
+      if (latestReply) {
+        replyAlertBar.classList.add('show');
+        replyAlertText.innerHTML = `<strong>CAM ${latestReply.camId} ตอบกลับ:</strong> ${escapeHtml(latestReply.text)}<span class="reply-alert-time">(${latestReply.timeStr})</span>`;
+      } else {
+        replyAlertBar.classList.remove('show');
+        replyAlertText.innerHTML = '';
+      }
+
+      if (hasNewReply) {
+        playReplyBeep();
+      }
+      isFirstLoad = false;
     }
 
     if (!roomId) {
@@ -567,7 +700,10 @@
         }
       });
 
-      // ปุ่มสถานะที่ใช้ประจำ (งานกำลังจะเริ่ม / พักเบรค / งานจบแล้ว)
+      document.getElementById('clearAllRepliesBtn').addEventListener('click', async () => {
+        await remove(ref(db, `gostream_tally/rooms/${roomId}/camReplies`));
+      });
+
       document.querySelectorAll('button[data-preset]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await set(ref(db, `gostream_tally/rooms/${roomId}/statusOverlay`), {
@@ -588,7 +724,6 @@
         });
       });
 
-      // ส่งข้อความประกาศถึงทุกเครื่อง
       async function sendBroadcast() {
         const text = broadcastInput.value.trim();
         if (!text) return;
@@ -605,8 +740,14 @@
         if (e.key === 'Enter') sendBroadcast();
       });
 
-      // จัดการปุ่มในการ์ดแต่ละกล้อง
       camGridEl.addEventListener('click', async (e) => {
+        const clearReplyBtn = e.target.closest('button[data-clear-reply]');
+        if (clearReplyBtn) {
+          const camId = clearReplyBtn.dataset.clearReply;
+          await remove(ref(db, `gostream_tally/rooms/${roomId}/camReplies/${camId}`));
+          return;
+        }
+
         const sendMsgBtn = e.target.closest('button[data-send-msg]');
         if (sendMsgBtn) {
           const camId = sendMsgBtn.dataset.sendMsg;
