@@ -83,21 +83,6 @@
     .room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .room-id { font-size: 12px; color: #94a3b8; font-family: monospace; margin-top: 4px; }
 
-    .cmd-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      background: #090b10;
-      border: 1px solid #262c3d;
-      border-radius: 8px;
-      padding: 8px 12px;
-      margin-bottom: 14px;
-      font-family: monospace;
-      font-size: 13px;
-      color: #38bdf8;
-    }
-    .cmd-box span { flex: 1; word-break: break-all; }
-
     /* แถบแจ้งเตือนข้อความตอบกลับล่าสุดจากมือถือ */
     .reply-alert-bar {
       display: none;
@@ -383,11 +368,6 @@
         </div>
       </div>
 
-      <div class="cmd-box">
-        <span id="bridgeCmd">node bridge.js default</span>
-        <button class="btn-off btn-sm" id="copyCmdBtn">คัดลอกคำสั่ง</button>
-      </div>
-
       <!-- แถบข้อความตอบกลับล่าสุดจากมือถือ -->
       <div class="reply-alert-bar" id="replyAlertBar">
         <div class="reply-alert-text" id="replyAlertText"></div>
@@ -464,7 +444,6 @@
     const lastUpdate = document.getElementById('lastUpdate');
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
-    const bridgeCmdEl = document.getElementById('bridgeCmd');
     const replyAlertBar = document.getElementById('replyAlertBar');
     const replyAlertText = document.getElementById('replyAlertText');
     const activeStatusTag = document.getElementById('activeStatusTag');
@@ -594,7 +573,6 @@
       roomNameEl.textContent = roomData.name || roomId;
       roomIdLabelEl.textContent = `Room ID: ${roomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
       openRoomPageBtn.href = getRoomPageUrl();
-      bridgeCmdEl.textContent = `node bridge.js ${roomId}`;
       lastUpdate.textContent = roomData.updatedAt ? new Date(roomData.updatedAt).toLocaleTimeString('th-TH') : '-';
 
       if (overlay && overlay.active && overlay.text) {
@@ -849,13 +827,6 @@
         await navigator.clipboard.writeText(getRoomPageUrl());
         copyRoomPageBtn.textContent = 'คัดลอกแล้ว';
         setTimeout(() => (copyRoomPageBtn.textContent = 'คัดลอกลิงก์ห้อง'), 1200);
-      });
-
-      document.getElementById('copyCmdBtn').addEventListener('click', async () => {
-        await navigator.clipboard.writeText(bridgeCmdEl.textContent);
-        const btn = document.getElementById('copyCmdBtn');
-        btn.textContent = 'คัดลอกแล้ว';
-        setTimeout(() => (btn.textContent = 'คัดลอกคำสั่ง'), 1200);
       });
     }
 
