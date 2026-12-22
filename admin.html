@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
+  <script>
+    if (sessionStorage.getItem('tally_admin_auth') !== 'ok') {
+      window.location.replace('./index.html');
+    }
+  </script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tally Admin - จัดการห้องทีม</title>
@@ -201,13 +206,7 @@
       font-size: 11px;
       color: #94a3b8;
       word-break: break-all;
-      margin-bottom: 8px;
-    }
-    .modal-pass {
-      font-size: 13px;
-      color: #fbbf24;
       margin-bottom: 12px;
-      font-weight: 600;
     }
   </style>
 </head>
@@ -233,8 +232,8 @@
             <input id="newRoomName" placeholder="เช่น ทีมถ่ายทอดสด 1" required />
           </div>
           <div class="field">
-            <label for="newRoomPass">รหัสผ่านเข้าห้อง (เว้นว่างได้หากไม่ล็อก)</label>
-            <input id="newRoomPass" type="text" placeholder="เช่น 1234" autocomplete="off" />
+            <label for="newRoomPass">รหัสผ่านเข้าจัดการห้อง (ลิงก์กล้องไม่ต้องใส่รหัส)</label>
+            <input id="newRoomPass" type="text" placeholder="เว้นว่างได้หากไม่ล็อก" autocomplete="off" />
           </div>
           <div class="field">
             <label for="newRoomCams">จำนวนกล้อง</label>
@@ -293,13 +292,13 @@
     </div>
   </div>
 
-  <!-- Modal แสดง QR Code -->
+  <!-- Modal แสดง QR Code สำหรับมือถือตากล้อง (เปิดตรงไม่ต้องใส่รหัส) -->
   <div class="modal-backdrop" id="qrModal">
     <div class="modal">
       <h2 id="qrTitle" style="margin:0;">QR Code</h2>
+      <div style="font-size:12px;color:#22c55e;margin-top:4px;">สแกนแล้วเปิดใช้งานได้ทันที (ไม่ต้องใส่รหัสผ่าน)</div>
       <img id="qrImg" src="" alt="QR Code" />
       <div class="modal-url" id="qrUrl"></div>
-      <div class="modal-pass" id="qrPass"></div>
       <div style="display:flex;gap:8px;">
         <button class="btn-off" style="flex:1;" id="copyQrUrlBtn">คัดลอกลิงก์</button>
         <button class="btn-primary" style="flex:1;" id="closeQrBtn">ปิด</button>
@@ -344,7 +343,6 @@
     const qrTitle = document.getElementById('qrTitle');
     const qrImg = document.getElementById('qrImg');
     const qrUrlEl = document.getElementById('qrUrl');
-    const qrPassEl = document.getElementById('qrPass');
 
     let allRooms = {};
     const urlParams = new URLSearchParams(window.location.search);
@@ -410,7 +408,7 @@
             <div class="room-name">${escapeHtml(room.name || id)}</div>
             <div class="room-id">${escapeHtml(id)} · ${room.camCount || 4} กล้อง</div>
           </div>
-          ${hasPass ? '<span class="lock-tag" title="มีรหัสผ่าน">🔒</span>' : ''}
+          ${hasPass ? '<span class="lock-tag" title="มีรหัสผ่านหน้าจัดการ">🔒</span>' : ''}
         `;
         div.addEventListener('click', () => {
           activeRoomId = id;
@@ -438,7 +436,6 @@
       const room = allRooms[activeRoomId];
       roomDetailEmptyEl.style.display = 'none';
 
-      // ตรวจสอบรหัสผ่านห้อง
       if (!isRoomUnlocked(activeRoomId)) {
         roomDetailEl.style.display = 'none';
         roomLockedViewEl.style.display = 'block';
@@ -455,7 +452,7 @@
       const hasPass = Boolean(room.password && String(room.password).length > 0);
 
       activeRoomNameEl.textContent = room.name || activeRoomId;
-      activeRoomIdLabelEl.textContent = `Room ID: ${activeRoomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
+      activeRoomIdLabelEl.textContent = `Room ID: ${activeRoomId} · ${hasPass ? '🔒 ล็อกหน้าจัดการ' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
       bridgeCmdEl.textContent = `node bridge.js ${activeRoomId}`;
       lastUpdate.textContent = room.updatedAt ? new Date(room.updatedAt).toLocaleTimeString('th-TH') : '-';
 
@@ -489,7 +486,6 @@
       })[m]);
     }
 
-    // ปลดล็อกห้องที่เลือก
     document.getElementById('unlockRoomForm').addEventListener('submit', (e) => {
       e.preventDefault();
       if (!activeRoomId || !allRooms[activeRoomId]) return;
@@ -506,7 +502,6 @@
       }
     });
 
-    // สร้างห้องใหม่
     document.getElementById('createRoomForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const rawId = document.getElementById('newRoomId').value;
@@ -541,17 +536,14 @@
       e.target.reset();
     });
 
-    // กดสลับ PVW / PGM หรือเปิด QR
     camGridEl.addEventListener('click', async (e) => {
       const qrBtn = e.target.closest('button[data-qr]');
       if (qrBtn) {
         const camId = Number(qrBtn.dataset.qr);
         const room = allRooms[activeRoomId];
         const url = getCamUrl(activeRoomId, camId);
-        const pass = room?.password ? String(room.password) : '';
         qrTitle.textContent = `${room?.name || activeRoomId} - CAM ${camId}`;
         qrUrlEl.textContent = url;
-        qrPassEl.textContent = pass ? `รหัสผ่านห้อง: ${pass}` : 'ไม่ได้ตั้งรหัสผ่าน';
         qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
         qrModal.classList.add('show');
         return;
@@ -586,12 +578,11 @@
       });
     });
 
-    // ตั้ง / แก้ไข / ลบรหัสผ่านห้อง
     document.getElementById('passwordRoomBtn').addEventListener('click', async () => {
       if (!activeRoomId || !allRooms[activeRoomId]) return;
       const currentPass = allRooms[activeRoomId].password || '';
       const nextPass = prompt(
-        'กรอกรหัสผ่านใหม่สำหรับห้องนี้ (เว้นว่างแล้วกด OK เพื่อยกเลิกการล็อก):',
+        'กรอกรหัสผ่านใหม่สำหรับเข้าจัดการห้องนี้ (เว้นว่างแล้วกด OK เพื่อยกเลิกการล็อก):',
         currentPass
       );
       if (nextPass === null) return;
@@ -607,7 +598,6 @@
       }
     });
 
-    // ล้างสถานะทั้งหมดของห้อง
     document.getElementById('resetBtn').addEventListener('click', async () => {
       if (!activeRoomId) return;
       const cams = {};
@@ -617,7 +607,6 @@
       });
     });
 
-    // แก้ชื่อห้อง
     document.getElementById('renameRoomBtn').addEventListener('click', async () => {
       if (!activeRoomId || !allRooms[activeRoomId]) return;
       const currentName = allRooms[activeRoomId].name || activeRoomId;
@@ -630,7 +619,6 @@
       }
     });
 
-    // ลบห้อง
     document.getElementById('deleteRoomBtn').addEventListener('click', async () => {
       if (!activeRoomId || !allRooms[activeRoomId]) return;
       const ok = confirm(`ยืนยันลบห้อง "${allRooms[activeRoomId].name || activeRoomId}" (${activeRoomId}) ?`);
@@ -640,7 +628,6 @@
       activeRoomId = '';
     });
 
-    // คัดลอกคำสั่ง bridge
     document.getElementById('copyCmdBtn').addEventListener('click', async () => {
       await navigator.clipboard.writeText(bridgeCmdEl.textContent);
       const btn = document.getElementById('copyCmdBtn');
@@ -648,7 +635,6 @@
       setTimeout(() => (btn.textContent = 'คัดลอกคำสั่ง'), 1200);
     });
 
-    // จัดการ Modal QR Code
     document.getElementById('closeQrBtn').addEventListener('click', () => qrModal.classList.remove('show'));
     qrModal.addEventListener('click', (e) => {
       if (e.target === qrModal) qrModal.classList.remove('show');
