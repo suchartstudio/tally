@@ -63,7 +63,7 @@
       font-family: inherit;
       font-size: 14px;
     }
-    button {
+    button, .btn-link {
       padding: 9px 12px;
       border: none;
       border-radius: 8px;
@@ -72,9 +72,14 @@
       cursor: pointer;
       color: #fff;
       font-size: 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    button:active { transform: scale(0.98); }
+    button:active, .btn-link:active { transform: scale(0.98); }
     .btn-primary { background: #2563eb; width: 100%; }
+    .btn-blue { background: #2563eb; }
     .btn-pgm { background: #e60000; flex: 1; }
     .btn-pvw { background: #00a846; flex: 1; }
     .btn-off { background: #374151; }
@@ -274,6 +279,8 @@
               <div class="room-id" id="activeRoomIdLabel">Room ID: -</div>
             </div>
             <div class="room-actions">
+              <a class="btn-link btn-blue btn-sm" id="openRoomPageBtn" href="#" target="_blank">เปิดหน้า room.html</a>
+              <button class="btn-off btn-sm" id="copyRoomPageUrlBtn">คัดลอกลิงก์ห้อง</button>
               <button class="btn-warn btn-sm" id="passwordRoomBtn">ตั้ง/แก้รหัสผ่าน</button>
               <button class="btn-off btn-sm" id="renameRoomBtn">แก้ชื่อห้อง</button>
               <button class="btn-off btn-sm" id="resetBtn">ล้างสถานะ (OFF)</button>
@@ -336,6 +343,8 @@
     const unlockRoomErr = document.getElementById('unlockRoomErr');
     const activeRoomNameEl = document.getElementById('activeRoomName');
     const activeRoomIdLabelEl = document.getElementById('activeRoomIdLabel');
+    const openRoomPageBtn = document.getElementById('openRoomPageBtn');
+    const copyRoomPageUrlBtn = document.getElementById('copyRoomPageUrlBtn');
     const bridgeCmdEl = document.getElementById('bridgeCmd');
     const camGridEl = document.getElementById('camGrid');
 
@@ -367,6 +376,11 @@
     function getCamUrl(roomId, camId) {
       const base = new URL('./cam.html', window.location.href).href;
       return `${base}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
+    }
+
+    function getRoomUrl(roomId) {
+      const base = new URL('./room.html', window.location.href).href;
+      return `${base}?room=${encodeURIComponent(roomId)}`;
     }
 
     onValue(ref(db, '.info/connected'), (snap) => {
@@ -453,6 +467,7 @@
 
       activeRoomNameEl.textContent = room.name || activeRoomId;
       activeRoomIdLabelEl.textContent = `Room ID: ${activeRoomId} · ${hasPass ? '🔒 ล็อกหน้าจัดการ' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
+      openRoomPageBtn.href = getRoomUrl(activeRoomId);
       bridgeCmdEl.textContent = `node bridge.js ${activeRoomId}`;
       lastUpdate.textContent = room.updatedAt ? new Date(room.updatedAt).toLocaleTimeString('th-TH') : '-';
 
@@ -485,6 +500,14 @@
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       })[m]);
     }
+
+    // คัดลอกลิงก์ room.html?room=...
+    copyRoomPageUrlBtn.addEventListener('click', async () => {
+      if (!activeRoomId) return;
+      await navigator.clipboard.writeText(getRoomUrl(activeRoomId));
+      copyRoomPageUrlBtn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => (copyRoomPageUrlBtn.textContent = 'คัดลอกลิงก์ห้อง'), 1200);
+    });
 
     document.getElementById('unlockRoomForm').addEventListener('submit', (e) => {
       e.preventDefault();
