@@ -14,7 +14,7 @@
       margin: 0;
       padding: 18px;
     }
-    .wrap { max-width: 1060px; margin: 0 auto; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
     .panel {
       background: #161923;
       border: 1px solid #262c3d;
@@ -64,6 +64,10 @@
     .btn-pvw { background: #00a846; flex: 1; }
     .btn-off { background: #374151; }
     .btn-warn { background: #b45309; }
+    .btn-amber { background: #d97706; }
+    .btn-sky { background: #0284c7; }
+    .btn-purple { background: #7c3aed; }
+    .btn-green { background: #059669; }
     .btn-sm { padding: 7px 11px; font-size: 12px; }
 
     .room-header {
@@ -87,16 +91,71 @@
       border: 1px solid #262c3d;
       border-radius: 8px;
       padding: 8px 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-family: monospace;
       font-size: 13px;
       color: #38bdf8;
     }
     .cmd-box span { flex: 1; word-break: break-all; }
 
+    /* กล่องสถานะด่วนและข้อความประกาศทุกเครื่อง */
+    .broadcast-box {
+      background: #0f1117;
+      border: 1px solid #2d3748;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .broadcast-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .broadcast-title { font-size: 14px; font-weight: 700; color: #f8fafc; }
+    .active-status-tag {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #cbd5e1;
+    }
+    .active-status-tag.on {
+      background: #d97706;
+      color: #fff;
+    }
+    .preset-btns {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .preset-btns button {
+      padding: 11px 10px;
+      font-size: 14px;
+    }
+    .broadcast-input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .broadcast-input-row input {
+      flex: 1;
+      min-width: 200px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #161923;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
     }
     .card {
@@ -105,12 +164,16 @@
       border-radius: 12px;
       padding: 14px;
       text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .card.pgm { border-color: #ff2b2b; background: #3b1214; }
     .card.pvw { border-color: #00c853; background: #10331e; }
     .cam-title { font-size: 20px; font-weight: 700; }
-    .btns { display: flex; gap: 8px; margin-top: 10px; }
-    .link-row { display: flex; gap: 6px; margin-top: 8px; }
+    .cam-state-text { font-size: 12px; color: #94a3b8; }
+    .btns { display: flex; gap: 8px; }
+    .link-row { display: flex; gap: 6px; }
     .link-row a, .link-row button {
       flex: 1;
       text-decoration: none;
@@ -122,6 +185,40 @@
       color: #cbd5e1;
       border: 1px solid #334155;
       font-weight: 600;
+    }
+
+    .cam-msg-box {
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+    .cam-msg-preview {
+      font-size: 12px;
+      color: #fbbf24;
+      min-height: 16px;
+      word-break: break-word;
+    }
+    .cam-msg-row {
+      display: flex;
+      gap: 5px;
+    }
+    .cam-msg-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 8px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #161923;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .cam-msg-row button {
+      padding: 7px 9px;
+      font-size: 12px;
     }
 
     .center-box {
@@ -231,13 +328,31 @@
           <button class="btn-off btn-sm" id="copyRoomPageBtn">คัดลอกลิงก์ห้อง</button>
           <button class="btn-warn btn-sm" id="passwordBtn">ตั้ง/แก้รหัสผ่าน</button>
           <button class="btn-off btn-sm" id="renameBtn">แก้ชื่อห้อง</button>
-          <button class="btn-off btn-sm" id="resetBtn">ล้างสถานะ (OFF)</button>
+          <button class="btn-off btn-sm" id="resetBtn">ล้าง Tally (OFF)</button>
         </div>
       </div>
 
       <div class="cmd-box">
         <span id="bridgeCmd">node bridge.js default</span>
         <button class="btn-off btn-sm" id="copyCmdBtn">คัดลอกคำสั่ง</button>
+      </div>
+
+      <!-- ปุ่มสถานะที่ใช้ประจำและส่งข้อความทุกเครื่อง -->
+      <div class="broadcast-box">
+        <div class="broadcast-head">
+          <div class="broadcast-title">สถานะด่วน & ข้อความประกาศ (เปลี่ยนหน้าจอมือถือทุกเครื่องทันที)</div>
+          <span class="active-status-tag" id="activeStatusTag">โหมดปกติ (Tally)</span>
+        </div>
+        <div class="preset-btns">
+          <button type="button" class="btn-amber" data-preset="งานกำลังจะเริ่ม" data-color="amber">งานกำลังจะเริ่ม</button>
+          <button type="button" class="btn-sky" data-preset="พักเบรค" data-color="sky">พักเบรค</button>
+          <button type="button" class="btn-purple" data-preset="งานจบแล้ว" data-color="purple">งานจบแล้ว</button>
+          <button type="button" class="btn-green" id="clearOverlayBtn">กลับโหมด Tally ปกติ</button>
+        </div>
+        <div class="broadcast-input-row">
+          <input type="text" id="broadcastInput" placeholder="พิมพ์ข้อความประกาศถึงทุกเครื่อง เช่น อีก 5 นาทีเริ่มถ่ายทอดสด..." />
+          <button type="button" class="btn-blue" id="sendBroadcastBtn">ส่งให้ทุกเครื่อง</button>
+        </div>
       </div>
 
       <div class="grid" id="camGrid"></div>
@@ -259,7 +374,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, update, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDcs-KtuVNXrp34_Qxpo0tc3ScU6jBHUek",
@@ -293,6 +408,8 @@
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
     const bridgeCmdEl = document.getElementById('bridgeCmd');
+    const activeStatusTag = document.getElementById('activeStatusTag');
+    const broadcastInput = document.getElementById('broadcastInput');
     const camGridEl = document.getElementById('camGrid');
 
     const qrModal = document.getElementById('qrModal');
@@ -301,6 +418,7 @@
     const qrUrlEl = document.getElementById('qrUrl');
 
     let roomData = null;
+    let renderedCamCount = 0;
 
     function getCamUrl(camId) {
       return `${new URL('./cam.html', window.location.href).href}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
@@ -314,6 +432,38 @@
       const pass = room?.password ? String(room.password) : '';
       if (!pass) return true;
       return sessionStorage.getItem(sessionKey) === pass;
+    }
+
+    function buildCamCards(camCount) {
+      camGridEl.innerHTML = '';
+      for (let i = 1; i <= camCount; i++) {
+        const camUrl = getCamUrl(i);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = `cam-card-${i}`;
+        card.innerHTML = `
+          <div class="cam-title">CAM ${i}</div>
+          <div class="cam-state-text" id="cam-state-text-${i}">STANDBY</div>
+          <div class="btns">
+            <button class="btn-pvw" data-cam="${i}" data-state="1">PVW</button>
+            <button class="btn-pgm" data-cam="${i}" data-state="2">PGM</button>
+          </div>
+          <div class="link-row">
+            <a href="${camUrl}" target="_blank">เปิดจอ</a>
+            <button type="button" data-qr="${i}">QR Code</button>
+          </div>
+          <div class="cam-msg-box">
+            <div class="cam-msg-preview" id="cam-msg-preview-${i}"></div>
+            <div class="cam-msg-row">
+              <input type="text" id="cam-msg-input-${i}" placeholder="ส่งข้อความถึง CAM ${i}..." />
+              <button type="button" class="btn-blue" data-send-msg="${i}">ส่ง</button>
+              <button type="button" class="btn-off" data-clear-msg="${i}">ล้าง</button>
+            </div>
+          </div>
+        `;
+        camGridEl.appendChild(card);
+      }
+      renderedCamCount = camCount;
     }
 
     function render() {
@@ -343,6 +493,8 @@
       controlView.style.display = 'block';
       const camCount = Number(roomData.camCount) || 4;
       const cams = roomData.cams || {};
+      const camMessages = roomData.camMessages || {};
+      const overlay = roomData.statusOverlay;
       const hasPass = Boolean(roomData.password && String(roomData.password).length > 0);
 
       document.title = `Admin: ${roomData.name || roomId}`;
@@ -352,27 +504,30 @@
       bridgeCmdEl.textContent = `node bridge.js ${roomId}`;
       lastUpdate.textContent = roomData.updatedAt ? new Date(roomData.updatedAt).toLocaleTimeString('th-TH') : '-';
 
-      camGridEl.innerHTML = '';
+      if (overlay && overlay.active && overlay.text) {
+        activeStatusTag.classList.add('on');
+        activeStatusTag.textContent = `กำลังแสดง: ${overlay.text}`;
+      } else {
+        activeStatusTag.classList.remove('on');
+        activeStatusTag.textContent = 'โหมดปกติ (Tally)';
+      }
+
+      if (renderedCamCount !== camCount) {
+        buildCamCards(camCount);
+      }
+
       for (let i = 1; i <= camCount; i++) {
+        const card = document.getElementById(`cam-card-${i}`);
+        const stateText = document.getElementById(`cam-state-text-${i}`);
+        const msgPreview = document.getElementById(`cam-msg-preview-${i}`);
+        if (!card || !stateText) continue;
+
         const state = cams[i] || 0;
-        const camUrl = getCamUrl(i);
-        const card = document.createElement('div');
         card.className = 'card' + (state === 2 ? ' pgm' : state === 1 ? ' pvw' : '');
-        card.innerHTML = `
-          <div class="cam-title">CAM ${i}</div>
-          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
-            ${state === 2 ? 'ON AIR (PGM)' : state === 1 ? 'PREVIEW (PVW)' : 'STANDBY'}
-          </div>
-          <div class="btns">
-            <button class="btn-pvw" data-cam="${i}" data-state="1">PVW</button>
-            <button class="btn-pgm" data-cam="${i}" data-state="2">PGM</button>
-          </div>
-          <div class="link-row">
-            <a href="${camUrl}" target="_blank">เปิดจอ</a>
-            <button type="button" data-qr="${i}">QR Code</button>
-          </div>
-        `;
-        camGridEl.appendChild(card);
+        stateText.textContent = state === 2 ? 'ON AIR (PGM)' : state === 1 ? 'PREVIEW (PVW)' : 'STANDBY';
+
+        const msg = camMessages[i] || '';
+        msgPreview.textContent = msg ? `กำลังแสดง: "${msg}"` : '';
       }
     }
 
@@ -412,7 +567,63 @@
         }
       });
 
+      // ปุ่มสถานะที่ใช้ประจำ (งานกำลังจะเริ่ม / พักเบรค / งานจบแล้ว)
+      document.querySelectorAll('button[data-preset]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await set(ref(db, `gostream_tally/rooms/${roomId}/statusOverlay`), {
+            active: true,
+            text: btn.dataset.preset,
+            color: btn.dataset.color,
+            updatedAt: Date.now()
+          });
+        });
+      });
+
+      document.getElementById('clearOverlayBtn').addEventListener('click', async () => {
+        await set(ref(db, `gostream_tally/rooms/${roomId}/statusOverlay`), {
+          active: false,
+          text: '',
+          color: '',
+          updatedAt: Date.now()
+        });
+      });
+
+      // ส่งข้อความประกาศถึงทุกเครื่อง
+      async function sendBroadcast() {
+        const text = broadcastInput.value.trim();
+        if (!text) return;
+        await set(ref(db, `gostream_tally/rooms/${roomId}/statusOverlay`), {
+          active: true,
+          text,
+          color: 'blue',
+          updatedAt: Date.now()
+        });
+        broadcastInput.value = '';
+      }
+      document.getElementById('sendBroadcastBtn').addEventListener('click', sendBroadcast);
+      broadcastInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendBroadcast();
+      });
+
+      // จัดการปุ่มในการ์ดแต่ละกล้อง
       camGridEl.addEventListener('click', async (e) => {
+        const sendMsgBtn = e.target.closest('button[data-send-msg]');
+        if (sendMsgBtn) {
+          const camId = sendMsgBtn.dataset.sendMsg;
+          const inputEl = document.getElementById(`cam-msg-input-${camId}`);
+          const text = inputEl.value.trim();
+          await set(ref(db, `gostream_tally/rooms/${roomId}/camMessages/${camId}`), text);
+          inputEl.value = '';
+          return;
+        }
+
+        const clearMsgBtn = e.target.closest('button[data-clear-msg]');
+        if (clearMsgBtn) {
+          const camId = clearMsgBtn.dataset.clearMsg;
+          await set(ref(db, `gostream_tally/rooms/${roomId}/camMessages/${camId}`), '');
+          return;
+        }
+
         const qrBtn = e.target.closest('button[data-qr]');
         if (qrBtn) {
           const camId = Number(qrBtn.dataset.qr);
@@ -450,6 +661,15 @@
         await update(ref(db, `gostream_tally/rooms/${roomId}`), {
           cams, pgm, pvw, updatedAt: Date.now()
         });
+      });
+
+      camGridEl.addEventListener('keydown', async (e) => {
+        if (e.key !== 'Enter') return;
+        const input = e.target.closest('input[id^="cam-msg-input-"]');
+        if (!input) return;
+        const camId = input.id.replace('cam-msg-input-', '');
+        await set(ref(db, `gostream_tally/rooms/${roomId}/camMessages/${camId}`), input.value.trim());
+        input.value = '';
       });
 
       document.getElementById('resetBtn').addEventListener('click', async () => {
