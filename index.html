@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tally Online - เข้าสู่ระบบ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: 'Chakra Petch', sans-serif;
+      background: #0f1117;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: #161923;
+      border: 1px solid #262c3d;
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .icon {
+      width: 60px;
+      height: 60px;
+      margin: 0 auto 14px;
+      border-radius: 14px;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #f8fafc;
+    }
+    .sub {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+    .input-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 13px 44px 13px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0b0d12;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 20px;
+      text-align: center;
+      letter-spacing: 5px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus {
+      border-color: #3b82f6;
+    }
+    .toggle-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px;
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.08s ease;
+    }
+    .submit-btn:hover { background: #1d4ed8; }
+    .submit-btn:active { transform: scale(0.98); }
+    .err {
+      min-height: 20px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: #f87171;
+    }
+    .footer {
+      margin-top: 16px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.3s ease; }
+  </style>
+</head>
+<body>
+  <form class="card" id="loginForm">
+    <div class="icon">🔒</div>
+    <h1>Tally Online Control</h1>
+    <div class="sub">กรอกรหัสผ่านเพื่อเข้าหน้าจัดการระบบ (Admin)</div>
+
+    <div class="input-wrap">
+      <input
+        type="password"
+        id="passInput"
+        inputmode="numeric"
+        placeholder="••••••"
+        autocomplete="off"
+        required
+      />
+      <button type="button" class="toggle-btn" id="toggleBtn" title="แสดง/ซ่อนรหัสผ่าน">👁️</button>
+    </div>
+
+    <button type="submit" class="submit-btn">เข้าสู่หน้า Admin</button>
+    <div class="err" id="errMsg"></div>
+    <div class="footer">OSEE GoStream Web-Based Tally</div>
+  </form>
+
+  <script>
+    const ADMIN_PASS = '878556';
+    const AUTH_KEY = 'tally_admin_auth';
+    const TARGET_PAGE = './admin.html';
+
+    // ถ้าเคยปลดล็อกในแท็บนี้แล้ว ให้ข้ามไปหน้า admin.html ทันที
+    if (sessionStorage.getItem(AUTH_KEY) === 'ok') {
+      window.location.replace(TARGET_PAGE);
+    }
+
+    const form = document.getElementById('loginForm');
+    const passInput = document.getElementById('passInput');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const errMsg = document.getElementById('errMsg');
+
+    passInput.focus();
+
+    toggleBtn.addEventListener('click', () => {
+      const isPass = passInput.type === 'password';
+      passInput.type = isPass ? 'text' : 'password';
+      toggleBtn.textContent = isPass ? '🙈' : '👁️';
+      passInput.focus();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (passInput.value.trim() === ADMIN_PASS) {
+        sessionStorage.setItem(AUTH_KEY, 'ok');
+        errMsg.textContent = '';
+        window.location.replace(TARGET_PAGE);
+      } else {
+        errMsg.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+        form.classList.remove('shake');
+        void form.offsetWidth;
+        form.classList.add('shake');
+        passInput.value = '';
+        passInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
