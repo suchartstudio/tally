@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tally Room Admin - จัดการห้องย่อย</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Chakra Petch', sans-serif;
+      background: #0f1117;
+      color: #f1f5f9;
+      margin: 0;
+      padding: 18px;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; }
+    .panel {
+      background: #161923;
+      border: 1px solid #262c3d;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .sub {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      font-size: 12px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+    .dot.ok { background: #22c55e; }
+
+    button, .btn-link {
+      padding: 9px 12px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      font-size: 13px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:active, .btn-link:active { transform: scale(0.98); }
+    .btn-primary { background: #2563eb; width: 100%; }
+    .btn-blue { background: #2563eb; }
+    .btn-pgm { background: #e60000; flex: 1; }
+    .btn-pvw { background: #00a846; flex: 1; }
+    .btn-off { background: #374151; }
+    .btn-warn { background: #b45309; }
+    .btn-sm { padding: 7px 11px; font-size: 12px; }
+
+    .room-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #262c3d;
+    }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .room-id { font-size: 12px; color: #94a3b8; font-family: monospace; margin-top: 4px; }
+
+    .cmd-box {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: #090b10;
+      border: 1px solid #262c3d;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      font-family: monospace;
+      font-size: 13px;
+      color: #38bdf8;
+    }
+    .cmd-box span { flex: 1; word-break: break-all; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #0f1117;
+      border: 2px solid #262c3d;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .card.pgm { border-color: #ff2b2b; background: #3b1214; }
+    .card.pvw { border-color: #00c853; background: #10331e; }
+    .cam-title { font-size: 20px; font-weight: 700; }
+    .btns { display: flex; gap: 8px; margin-top: 10px; }
+    .link-row { display: flex; gap: 6px; margin-top: 8px; }
+    .link-row a, .link-row button {
+      flex: 1;
+      text-decoration: none;
+      text-align: center;
+      padding: 6px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      font-weight: 600;
+    }
+
+    .center-box {
+      max-width: 380px;
+      margin: 60px auto;
+      background: #161923;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 26px 22px;
+      text-align: center;
+    }
+    .center-box input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #0b0d12;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 16px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .err { color: #f87171; font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .empty-code {
+      display: inline-block;
+      margin-top: 8px;
+      background: #0b0d12;
+      color: #38bdf8;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #161923;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 320px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal img {
+      background: #fff;
+      padding: 10px;
+      border-radius: 10px;
+      width: 220px;
+      height: 220px;
+      margin: 12px auto;
+      display: block;
+    }
+    .modal-url {
+      font-size: 11px;
+      color: #94a3b8;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- กรณีไม่ได้ระบุ ?room= -->
+    <div id="missingRoomView" class="center-box" style="display:none;">
+      <div style="font-size:36px;margin-bottom:8px;">⚠️</div>
+      <h2 style="margin:0 0 8px;">ไม่ได้ระบุชื่อห้อง</h2>
+      <div style="font-size:13px;color:#94a3b8;">กรุณาเปิดผ่านลิงก์รูปแบบด้านล่าง:</div>
+      <div class="empty-code">room-admin.html?room=team-a</div>
+    </div>
+
+    <!-- กรณีไม่พบห้องใน Firebase -->
+    <div id="notFoundView" class="center-box" style="display:none;">
+      <div style="font-size:36px;margin-bottom:8px;">🔍</div>
+      <h2 style="margin:0 0 8px;">ไม่พบห้องนี้</h2>
+      <div id="notFoundText" style="font-size:13px;color:#94a3b8;"></div>
+    </div>
+
+    <!-- กรณีห้องมีรหัสผ่าน -->
+    <div id="lockedView" class="center-box" style="display:none;">
+      <div style="font-size:36px;margin-bottom:6px;">🔒</div>
+      <h2 id="lockedTitle" style="margin:0 0 6px;">ห้องนี้ถูกล็อก</h2>
+      <div style="font-size:13px;color:#94a3b8;">กรอกรหัสผ่านของห้องนี้เพื่อเข้าควบคุม Tally</div>
+      <form id="unlockForm">
+        <input type="password" id="unlockInput" placeholder="กรอกรหัสผ่านห้อง" autocomplete="off" required />
+        <button type="submit" class="btn-primary">เข้าสู่หน้าควบคุมห้อง</button>
+      </form>
+      <div class="err" id="unlockErr"></div>
+    </div>
+
+    <!-- หน้าควบคุมห้องย่อย -->
+    <div id="controlView" class="panel" style="display:none;">
+      <div class="room-header">
+        <div>
+          <h1 id="roomName">-</h1>
+          <div class="room-id" id="roomIdLabel">Room ID: -</div>
+          <div class="sub" style="margin:8px 0 0;">
+            <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">กำลังเชื่อมต่อ...</span></span>
+            <span>อัปเดตล่าสุด: <strong id="lastUpdate">-</strong></span>
+          </div>
+        </div>
+        <div class="room-actions">
+          <a class="btn-link btn-blue btn-sm" id="openRoomPageBtn" href="#" target="_blank">เปิดหน้า room.html</a>
+          <button class="btn-off btn-sm" id="copyRoomPageBtn">คัดลอกลิงก์ห้อง</button>
+          <button class="btn-warn btn-sm" id="passwordBtn">ตั้ง/แก้รหัสผ่าน</button>
+          <button class="btn-off btn-sm" id="renameBtn">แก้ชื่อห้อง</button>
+          <button class="btn-off btn-sm" id="resetBtn">ล้างสถานะ (OFF)</button>
+        </div>
+      </div>
+
+      <div class="cmd-box">
+        <span id="bridgeCmd">node bridge.js default</span>
+        <button class="btn-off btn-sm" id="copyCmdBtn">คัดลอกคำสั่ง</button>
+      </div>
+
+      <div class="grid" id="camGrid"></div>
+    </div>
+  </div>
+
+  <!-- Modal QR Code -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal">
+      <h2 id="qrTitle" style="margin:0;">QR Code</h2>
+      <div style="font-size:12px;color:#22c55e;margin-top:4px;">สแกนแล้วเปิดใช้งานได้ทันที (ไม่ต้องใส่รหัสผ่าน)</div>
+      <img id="qrImg" src="" alt="QR Code" />
+      <div class="modal-url" id="qrUrl"></div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-off" style="flex:1;" id="copyQrUrlBtn">คัดลอกลิงก์</button>
+        <button class="btn-primary" style="flex:1;" id="closeQrBtn">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMptdLpLEdbeVFKZj82M0gyoV2m_2y5Pk",
+      authDomain: "suchartstudio-9a78d.firebaseapp.com",
+      databaseURL: "https://suchartstudio-9a78d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "suchartstudio-9a78d",
+      storageBucket: "suchartstudio-9a78d.firebasestorage.app",
+      messagingSenderId: "953369646185",
+      appId: "1:953369646185:web:c79cbd4b012e354a6ebef8",
+      measurementId: "G-BZJ0ERKTPJ"
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const rawRoom = params.get('room') || '';
+    const roomId = rawRoom.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    const sessionKey = `tally_pass_${roomId}`;
+
+    const missingRoomView = document.getElementById('missingRoomView');
+    const notFoundView = document.getElementById('notFoundView');
+    const notFoundText = document.getElementById('notFoundText');
+    const lockedView = document.getElementById('lockedView');
+    const lockedTitle = document.getElementById('lockedTitle');
+    const unlockInput = document.getElementById('unlockInput');
+    const unlockErr = document.getElementById('unlockErr');
+    const controlView = document.getElementById('controlView');
+
+    const roomNameEl = document.getElementById('roomName');
+    const roomIdLabelEl = document.getElementById('roomIdLabel');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+    const lastUpdate = document.getElementById('lastUpdate');
+    const openRoomPageBtn = document.getElementById('openRoomPageBtn');
+    const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
+    const bridgeCmdEl = document.getElementById('bridgeCmd');
+    const camGridEl = document.getElementById('camGrid');
+
+    const qrModal = document.getElementById('qrModal');
+    const qrTitle = document.getElementById('qrTitle');
+    const qrImg = document.getElementById('qrImg');
+    const qrUrlEl = document.getElementById('qrUrl');
+
+    let roomData = null;
+
+    function getCamUrl(camId) {
+      const base = new URL('./cam.html', window.location.href).href;
+      return `${base}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
+    }
+
+    function getRoomPageUrl() {
+      const base = new URL('./room.html', window.location.href).href;
+      return `${base}?room=${encodeURIComponent(roomId)}`;
+    }
+
+    function isUnlocked(room) {
+      const pass = room?.password ? String(room.password) : '';
+      if (!pass) return true;
+      return sessionStorage.getItem(sessionKey) === pass;
+    }
+
+    function render() {
+      missingRoomView.style.display = 'none';
+      notFoundView.style.display = 'none';
+      lockedView.style.display = 'none';
+      controlView.style.display = 'none';
+
+      if (!roomId) {
+        missingRoomView.style.display = 'block';
+        return;
+      }
+
+      if (!roomData) {
+        notFoundView.style.display = 'block';
+        notFoundText.textContent = `ยังไม่มีข้อมูลห้อง "${roomId}" ในระบบ กรุณาสร้างห้องจากหน้า Admin หลัก`;
+        return;
+      }
+
+      if (!isUnlocked(roomData)) {
+        lockedView.style.display = 'block';
+        lockedTitle.textContent = roomData.name || roomId;
+        document.title = `ล็อกห้อง ${roomData.name || roomId}`;
+        return;
+      }
+
+      controlView.style.display = 'block';
+      const camCount = Number(roomData.camCount) || 4;
+      const cams = roomData.cams || {};
+      const hasPass = Boolean(roomData.password && String(roomData.password).length > 0);
+
+      document.title = `Admin: ${roomData.name || roomId}`;
+      roomNameEl.textContent = roomData.name || roomId;
+      roomIdLabelEl.textContent = `Room ID: ${roomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
+      openRoomPageBtn.href = getRoomPageUrl();
+      bridgeCmdEl.textContent = `node bridge.js ${roomId}`;
+      lastUpdate.textContent = roomData.updatedAt ? new Date(roomData.updatedAt).toLocaleTimeString('th-TH') : '-';
+
+      camGridEl.innerHTML = '';
+      for (let i = 1; i <= camCount; i++) {
+        const state = cams[i] || 0;
+        const camUrl = getCamUrl(i);
+        const card = document.createElement('div');
+        card.className = 'card' + (state === 2 ? ' pgm' : state === 1 ? ' pvw' : '');
+        card.innerHTML = `
+          <div class="cam-title">CAM ${i}</div>
+          <div style="font-size:12px;color:#94a3b8;margin-top:2px;">
+            ${state === 2 ? 'ON AIR (PGM)' : state === 1 ? 'PREVIEW (PVW)' : 'STANDBY'}
+          </div>
+          <div class="btns">
+            <button class="btn-pvw" data-cam="${i}" data-state="1">PVW</button>
+            <button class="btn-pgm" data-cam="${i}" data-state="2">PGM</button>
+          </div>
+          <div class="link-row">
+            <a href="${camUrl}" target="_blank">เปิดจอ</a>
+            <button type="button" data-qr="${i}">QR Code</button>
+          </div>
+        `;
+        camGridEl.appendChild(card);
+      }
+    }
+
+    if (!roomId) {
+      render();
+    } else {
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+
+      onValue(ref(db, '.info/connected'), (snap) => {
+        if (snap.val() === true) {
+          connDot.classList.add('ok');
+          connText.textContent = 'ออนไลน์';
+        } else {
+          connDot.classList.remove('ok');
+          connText.textContent = 'ขาดการเชื่อมต่อ';
+        }
+      });
+
+      onValue(ref(db, `gostream_tally/rooms/${roomId}`), (snap) => {
+        roomData = snap.val();
+        render();
+      });
+
+      document.getElementById('unlockForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!roomData) return;
+        const expected = String(roomData.password || '');
+        if (unlockInput.value === expected) {
+          sessionStorage.setItem(sessionKey, unlockInput.value);
+          unlockErr.textContent = '';
+          unlockInput.value = '';
+          render();
+        } else {
+          unlockErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
+          unlockInput.select();
+        }
+      });
+
+      camGridEl.addEventListener('click', async (e) => {
+        const qrBtn = e.target.closest('button[data-qr]');
+        if (qrBtn) {
+          const camId = Number(qrBtn.dataset.qr);
+          const url = getCamUrl(camId);
+          qrTitle.textContent = `${roomData?.name || roomId} - CAM ${camId}`;
+          qrUrlEl.textContent = url;
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+          qrModal.classList.add('show');
+          return;
+        }
+
+        const btn = e.target.closest('button[data-cam]');
+        if (!btn || !roomData) return;
+
+        const id = Number(btn.dataset.cam);
+        const state = Number(btn.dataset.state);
+        let pgm = Array.isArray(roomData.pgm) ? [...roomData.pgm] : [];
+        let pvw = Array.isArray(roomData.pvw) ? [...roomData.pvw] : [];
+
+        if (state === 2) {
+          pgm = [id];
+          pvw = pvw.filter((c) => c !== id);
+        } else if (state === 1) {
+          pvw = [id];
+          pgm = pgm.filter((c) => c !== id);
+        }
+
+        const cams = {};
+        for (let i = 1; i <= 8; i++) {
+          if (pgm.includes(i)) cams[i] = 2;
+          else if (pvw.includes(i)) cams[i] = 1;
+          else cams[i] = 0;
+        }
+
+        await update(ref(db, `gostream_tally/rooms/${roomId}`), {
+          cams, pgm, pvw, updatedAt: Date.now()
+        });
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', async () => {
+        const cams = {};
+        for (let i = 1; i <= 8; i++) cams[i] = 0;
+        await update(ref(db, `gostream_tally/rooms/${roomId}`), {
+          cams, pgm: [], pvw: [], updatedAt: Date.now()
+        });
+      });
+
+      document.getElementById('renameBtn').addEventListener('click', async () => {
+        if (!roomData) return;
+        const nextName = prompt('กรอกชื่อห้องใหม่:', roomData.name || roomId);
+        if (nextName && nextName.trim()) {
+          await update(ref(db, `gostream_tally/rooms/${roomId}`), {
+            name: nextName.trim(),
+            updatedAt: Date.now()
+          });
+        }
+      });
+
+      document.getElementById('passwordBtn').addEventListener('click', async () => {
+        if (!roomData) return;
+        const currentPass = roomData.password || '';
+        const nextPass = prompt('กรอกรหัสผ่านใหม่ (เว้นว่างแล้วกด OK เพื่อยกเลิกการล็อก):', currentPass);
+        if (nextPass === null) return;
+        await update(ref(db, `gostream_tally/rooms/${roomId}`), {
+          password: nextPass,
+          updatedAt: Date.now()
+        });
+        if (nextPass) {
+          sessionStorage.setItem(sessionKey, nextPass);
+        } else {
+          sessionStorage.removeItem(sessionKey);
+        }
+      });
+
+      copyRoomPageBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(getRoomPageUrl());
+        copyRoomPageBtn.textContent = 'คัดลอกแล้ว';
+        setTimeout(() => (copyRoomPageBtn.textContent = 'คัดลอกลิงก์ห้อง'), 1200);
+      });
+
+      document.getElementById('copyCmdBtn').addEventListener('click', async () => {
+        await navigator.clipboard.writeText(bridgeCmdEl.textContent);
+        const btn = document.getElementById('copyCmdBtn');
+        btn.textContent = 'คัดลอกแล้ว';
+        setTimeout(() => (btn.textContent = 'คัดลอกคำสั่ง'), 1200);
+      });
+    }
+
+    document.getElementById('closeQrBtn').addEventListener('click', () => qrModal.classList.remove('show'));
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.remove('show');
+    });
+    document.getElementById('copyQrUrlBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(qrUrlEl.textContent);
+      const btn = document.getElementById('copyQrUrlBtn');
+      btn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => (btn.textContent = 'คัดลอกลิงก์'), 1200);
+    });
+  </script>
+</body>
+</html>
