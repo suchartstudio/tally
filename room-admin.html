@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tally Room Admin - จัดการห้องย่อย</title>
+  <title>Tally Room Admin - OSEE GoStream</title>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -14,7 +14,7 @@
       margin: 0;
       padding: 18px;
     }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1060px; margin: 0 auto; }
     .panel {
       background: #161923;
       border: 1px solid #262c3d;
@@ -78,30 +78,6 @@
     }
     .room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .room-id { font-size: 12px; color: #94a3b8; font-family: monospace; margin-top: 4px; }
-
-    .switcher-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      background: #0f1117;
-      border: 1px solid #262c3d;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
-    .switcher-bar label { font-size: 12px; color: #94a3b8; }
-    .switcher-bar select, .switcher-bar input {
-      padding: 7px 10px;
-      border-radius: 8px;
-      border: 1px solid #334155;
-      background: #161923;
-      color: #f8fafc;
-      font-family: inherit;
-      font-size: 13px;
-    }
-    .switcher-bar select { min-width: 210px; }
-    .switcher-bar input { width: 170px; }
 
     .cmd-box {
       display: flex;
@@ -246,6 +222,7 @@
           <div class="room-id" id="roomIdLabel">Room ID: -</div>
           <div class="sub" style="margin:8px 0 0;">
             <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">กำลังเชื่อมต่อ...</span></span>
+            <span>Switcher: <strong>OSEE GoStream</strong></span>
             <span>อัปเดตล่าสุด: <strong id="lastUpdate">-</strong></span>
           </div>
         </div>
@@ -256,22 +233,6 @@
           <button class="btn-off btn-sm" id="renameBtn">แก้ชื่อห้อง</button>
           <button class="btn-off btn-sm" id="resetBtn">ล้างสถานะ (OFF)</button>
         </div>
-      </div>
-
-      <!-- แถบเลือก Switcher ประจำห้อง -->
-      <div class="switcher-bar">
-        <label for="switcherSelect">รุ่น Switcher:</label>
-        <select id="switcherSelect">
-          <option value="gostream">OSEE GoStream</option>
-          <option value="feelworld_l1">1. FEELWORLD LIVEPRO L1</option>
-          <option value="cinetreak_mixer_plus">2. CineTreak Mixer Plus</option>
-          <option value="atem">3. Blackmagic ATEM</option>
-          <option value="devicewell_hds7105p">4. Devicewell HDS7105P</option>
-          <option value="rgblink_mini_v3">5. RGBlink MINI V3</option>
-        </select>
-        <label for="switcherIpInput">IP (สำหรับ ATEM):</label>
-        <input type="text" id="switcherIpInput" placeholder="192.168.1.240" />
-        <button type="button" class="btn-blue btn-sm" id="saveSwitcherBtn">บันทึก Switcher</button>
       </div>
 
       <div class="cmd-box">
@@ -331,9 +292,6 @@
     const lastUpdate = document.getElementById('lastUpdate');
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
-    const switcherSelect = document.getElementById('switcherSelect');
-    const switcherIpInput = document.getElementById('switcherIpInput');
-    const saveSwitcherBtn = document.getElementById('saveSwitcherBtn');
     const bridgeCmdEl = document.getElementById('bridgeCmd');
     const camGridEl = document.getElementById('camGrid');
 
@@ -391,12 +349,6 @@
       roomNameEl.textContent = roomData.name || roomId;
       roomIdLabelEl.textContent = `Room ID: ${roomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
       openRoomPageBtn.href = getRoomPageUrl();
-      if (document.activeElement !== switcherSelect) {
-        switcherSelect.value = roomData.switcherType || 'gostream';
-      }
-      if (document.activeElement !== switcherIpInput) {
-        switcherIpInput.value = roomData.switcherIp || '';
-      }
       bridgeCmdEl.textContent = `node bridge.js ${roomId}`;
       lastUpdate.textContent = roomData.updatedAt ? new Date(roomData.updatedAt).toLocaleTimeString('th-TH') : '-';
 
@@ -458,16 +410,6 @@
           unlockErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
           unlockInput.select();
         }
-      });
-
-      saveSwitcherBtn.addEventListener('click', async () => {
-        await update(ref(db, `gostream_tally/rooms/${roomId}`), {
-          switcherType: switcherSelect.value,
-          switcherIp: switcherIpInput.value.trim(),
-          updatedAt: Date.now()
-        });
-        saveSwitcherBtn.textContent = 'บันทึกแล้ว';
-        setTimeout(() => (saveSwitcherBtn.textContent = 'บันทึก Switcher'), 1200);
       });
 
       camGridEl.addEventListener('click', async (e) => {
