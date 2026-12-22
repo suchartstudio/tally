@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tally Room - ลิงก์และ QR Code กล้อง</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Chakra Petch', sans-serif;
+      background: #0f1117;
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .header {
+      background: #161923;
+      border: 1px solid #262c3d;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    .title-group h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 4px;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .dot.ok { background: #22c55e; }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, .btn {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active, .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #2563eb; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    .btn-secondary:hover { background: #334155; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: #161923;
+      border: 2px solid #262c3d;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .card.pgm {
+      border-color: #ff2b2b;
+      background: #331114;
+    }
+    .card.pvw {
+      border-color: #00c853;
+      background: #0e2e1b;
+    }
+    .cam-head {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cam-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .state-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #1e293b;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+    .card.pgm .state-badge {
+      background: #e60000;
+      color: #fff;
+    }
+    .card.pvw .state-badge {
+      background: #00a846;
+      color: #fff;
+    }
+
+    .qr-box {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-bottom: 10px;
+      width: 180px;
+      height: 180px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qr-box img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .qr-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+    }
+    .cam-url {
+      width: 100%;
+      background: #0b0d12;
+      border: 1px solid #262c3d;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #38bdf8;
+      word-break: break-all;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .card-actions {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .card-actions a, .card-actions button {
+      flex: 1;
+      padding: 10px 8px;
+    }
+
+    .empty-box {
+      background: #161923;
+      border: 1px solid #262c3d;
+      border-radius: 14px;
+      padding: 40px 20px;
+      text-align: center;
+      color: #94a3b8;
+    }
+    .empty-box h2 {
+      color: #f8fafc;
+      margin-bottom: 8px;
+      font-size: 20px;
+    }
+    .empty-box code {
+      background: #0b0d12;
+      color: #38bdf8;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    /* Modal ขยาย QR Code */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      background: #161923;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+    .modal h2 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+    .modal img {
+      background: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      width: 260px;
+      height: 260px;
+      margin: 14px auto;
+      display: block;
+    }
+    .modal-url {
+      font-size: 11px;
+      color: #94a3b8;
+      word-break: break-all;
+      margin-bottom: 14px;
+      font-family: monospace;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .modal-actions button { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title-group">
+        <h1 id="roomTitle">กำลังโหลดข้อมูลห้อง...</h1>
+        <div class="meta">
+          <span class="pill"><span class="dot" id="connDot"></span><span id="connText">กำลังเชื่อมต่อ...</span></span>
+          <span class="pill">Room ID: <strong id="roomIdText">-</strong></span>
+          <span>อัปเดตล่าสุด: <strong id="lastUpdate">-</strong></span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="btn-secondary" id="copyRoomUrlBtn">คัดลอกลิงก์หน้านี้</button>
+      </div>
+    </div>
+
+    <div id="contentArea">
+      <div class="empty-box">กำลังโหลดรายชื่อกล้อง...</div>
+    </div>
+  </div>
+
+  <!-- Modal ขยาย QR Code -->
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal">
+      <h2 id="qrModalTitle">CAM 1</h2>
+      <div style="font-size:12px;color:#22c55e;">สแกนเพื่อเปิดหน้า Tally ทันที (ไม่ต้องใส่รหัสผ่าน)</div>
+      <img id="qrModalImg" src="" alt="QR Code" />
+      <div class="modal-url" id="qrModalUrl"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="copyModalUrlBtn">คัดลอกลิงก์</button>
+        <button class="btn-primary" id="closeModalBtn">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMptdLpLEdbeVFKZj82M0gyoV2m_2y5Pk",
+      authDomain: "suchartstudio-9a78d.firebaseapp.com",
+      databaseURL: "https://suchartstudio-9a78d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "suchartstudio-9a78d",
+      storageBucket: "suchartstudio-9a78d.firebasestorage.app",
+      messagingSenderId: "953369646185",
+      appId: "1:953369646185:web:c79cbd4b012e354a6ebef8",
+      measurementId: "G-BZJ0ERKTPJ"
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const rawRoom = params.get('room') || '';
+    const roomId = rawRoom.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+
+    const roomTitleEl = document.getElementById('roomTitle');
+    const roomIdTextEl = document.getElementById('roomIdText');
+    const lastUpdateEl = document.getElementById('lastUpdate');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+    const contentArea = document.getElementById('contentArea');
+
+    const qrModal = document.getElementById('qrModal');
+    const qrModalTitle = document.getElementById('qrModalTitle');
+    const qrModalImg = document.getElementById('qrModalImg');
+    const qrModalUrl = document.getElementById('qrModalUrl');
+
+    let renderedCamCount = 0;
+    let currentRoomName = roomId;
+
+    function getCamUrl(camId) {
+      const base = new URL('./cam.html', window.location.href).href;
+      return `${base}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
+    }
+
+    function getQrSrc(url, size = 220) {
+      return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${encodeURIComponent(url)}`;
+    }
+
+    function buildGrid(camCount) {
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+
+      for (let i = 1; i <= camCount; i++) {
+        const camUrl = getCamUrl(i);
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.id = `cam-card-${i}`;
+        card.innerHTML = `
+          <div class="cam-head">
+            <div class="cam-title">CAM ${i}</div>
+            <div class="state-badge" id="cam-state-${i}">STANDBY</div>
+          </div>
+          <div class="qr-box" data-zoom="${i}" title="แตะเพื่อขยาย QR Code">
+            <img src="${getQrSrc(camUrl, 200)}" alt="QR Code CAM ${i}" loading="lazy" />
+          </div>
+          <div class="qr-hint">แตะที่ QR Code เพื่อขยายใหญ่</div>
+          <div class="cam-url">${camUrl}</div>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="${camUrl}" target="_blank">เปิดจอ</a>
+            <button type="button" class="btn-secondary" data-copy="${camUrl}">คัดลอกลิงก์</button>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      contentArea.innerHTML = '';
+      contentArea.appendChild(grid);
+      renderedCamCount = camCount;
+    }
+
+    function updateCamStates(cams, camCount) {
+      for (let i = 1; i <= camCount; i++) {
+        const card = document.getElementById(`cam-card-${i}`);
+        const badge = document.getElementById(`cam-state-${i}`);
+        if (!card || !badge) continue;
+
+        const state = cams[i] || 0;
+        card.classList.remove('pgm', 'pvw');
+        if (state === 2) {
+          card.classList.add('pgm');
+          badge.textContent = 'ON AIR';
+        } else if (state === 1) {
+          card.classList.add('pvw');
+          badge.textContent = 'PREVIEW';
+        } else {
+          badge.textContent = 'STANDBY';
+        }
+      }
+    }
+
+    if (!roomId) {
+      roomTitleEl.textContent = 'ไม่พบชื่อห้อง';
+      connText.textContent = 'รอระบุห้อง';
+      contentArea.innerHTML = `
+        <div class="empty-box">
+          <h2>กรุณาระบุชื่อห้องใน URL</h2>
+          <p>เปิดใช้งานผ่านรูปแบบลิงก์: <code>room.html?room=team-a</code></p>
+        </div>
+      `;
+    } else {
+      roomIdTextEl.textContent = roomId;
+      document.title = `Tally Room - ${roomId}`;
+
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+
+      onValue(ref(db, '.info/connected'), (snap) => {
+        if (snap.val() === true) {
+          connDot.classList.add('ok');
+          connText.textContent = 'ออนไลน์';
+        } else {
+          connDot.classList.remove('ok');
+          connText.textContent = 'ขาดการเชื่อมต่อ';
+        }
+      });
+
+      onValue(ref(db, `gostream_tally/rooms/${roomId}`), (snap) => {
+        const room = snap.val();
+        if (!room) {
+          renderedCamCount = 0;
+          roomTitleEl.textContent = `ไม่พบห้อง "${roomId}"`;
+          lastUpdateEl.textContent = '-';
+          contentArea.innerHTML = `
+            <div class="empty-box">
+              <h2>ยังไม่มีข้อมูลห้อง "${roomId}"</h2>
+              <p>กรุณาตรวจสอบ Room ID หรือสร้างห้องนี้ก่อนใช้งาน</p>
+            </div>
+          `;
+          return;
+        }
+
+        currentRoomName = room.name || roomId;
+        roomTitleEl.textContent = currentRoomName;
+        document.title = `${currentRoomName} - Tally Room`;
+        lastUpdateEl.textContent = room.updatedAt
+          ? new Date(room.updatedAt).toLocaleTimeString('th-TH')
+          : '-';
+
+        const camCount = Number(room.camCount) || 4;
+        if (renderedCamCount !== camCount) {
+          buildGrid(camCount);
+        }
+        updateCamStates(room.cams || {}, camCount);
+      });
+    }
+
+    // Event delegation สำหรับปุ่มคัดลอกและขยาย QR
+    contentArea.addEventListener('click', async (e) => {
+      const copyBtn = e.target.closest('button[data-copy]');
+      if (copyBtn) {
+        await navigator.clipboard.writeText(copyBtn.dataset.copy);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = 'คัดลอกแล้ว';
+        setTimeout(() => (copyBtn.textContent = orig), 1200);
+        return;
+      }
+
+      const zoomBox = e.target.closest('.qr-box[data-zoom]');
+      if (zoomBox) {
+        const camId = zoomBox.dataset.zoom;
+        const url = getCamUrl(camId);
+        qrModalTitle.textContent = `${currentRoomName} · CAM ${camId}`;
+        qrModalUrl.textContent = url;
+        qrModalImg.src = getQrSrc(url, 320);
+        qrModal.classList.add('show');
+      }
+    });
+
+    // คัดลอกลิงก์หน้า room.html
+    document.getElementById('copyRoomUrlBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(window.location.href);
+      const btn = document.getElementById('copyRoomUrlBtn');
+      btn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => (btn.textContent = 'คัดลอกลิงก์หน้านี้'), 1200);
+    });
+
+    // จัดการ Modal
+    document.getElementById('closeModalBtn').addEventListener('click', () => qrModal.classList.remove('show'));
+    qrModal.addEventListener('click', (e) => {
+      if (e.target === qrModal) qrModal.classList.remove('show');
+    });
+    document.getElementById('copyModalUrlBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(qrModalUrl.textContent);
+      const btn = document.getElementById('copyModalUrlBtn');
+      btn.textContent = 'คัดลอกแล้ว';
+      setTimeout(() => (btn.textContent = 'คัดลอกลิงก์'), 1200);
+    });
+  </script>
+</body>
+</html>
