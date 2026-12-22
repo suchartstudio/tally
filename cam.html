@@ -83,67 +83,6 @@
       font-size: 13px;
       opacity: 0.75;
     }
-
-    /* หน้าจอล็อกรหัสผ่านเข้าห้อง */
-    .lock-overlay {
-      position: fixed;
-      inset: 0;
-      background: #0f1117;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      z-index: 50;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .lock-overlay.show { display: flex; }
-    .lock-card {
-      width: 100%;
-      max-width: 340px;
-      background: #161923;
-      border: 1px solid #2d3548;
-      border-radius: 16px;
-      padding: 24px 20px;
-      text-align: center;
-    }
-    .lock-icon { font-size: 36px; margin-bottom: 8px; }
-    .lock-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: #f8fafc; }
-    .lock-sub { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
-    .lock-input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0b0d12;
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 18px;
-      text-align: center;
-      letter-spacing: 3px;
-      outline: none;
-      margin-bottom: 10px;
-    }
-    .lock-input:focus { border-color: #3b82f6; }
-    .lock-btn {
-      width: 100%;
-      padding: 12px;
-      border: none;
-      border-radius: 10px;
-      background: #2563eb;
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .lock-btn:active { transform: scale(0.98); }
-    .lock-err {
-      color: #f87171;
-      font-size: 13px;
-      margin-top: 10px;
-      min-height: 18px;
-    }
   </style>
 </head>
 <body class="state-off">
@@ -161,25 +100,6 @@
   </div>
 
   <div class="hint" id="hint">แตะหน้าจอเพื่อเปิดเต็มจอและกันหน้าจอดับ</div>
-
-  <!-- หน้าจอใส่รหัสผ่าน -->
-  <div class="lock-overlay" id="lockOverlay">
-    <form class="lock-card" id="lockForm">
-      <div class="lock-icon">🔒</div>
-      <div class="lock-title" id="lockRoomName">ห้องนี้ถูกล็อก</div>
-      <div class="lock-sub" id="lockCamInfo">กรอกรหัสผ่านเพื่อเข้าใช้งาน Tally</div>
-      <input
-        type="password"
-        id="lockInput"
-        class="lock-input"
-        placeholder="รหัสผ่านห้อง"
-        autocomplete="off"
-        required
-      />
-      <button type="submit" class="lock-btn">เข้าใช้งาน</button>
-      <div class="lock-err" id="lockErr"></div>
-    </form>
-  </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -201,33 +121,17 @@
     const roomId = rawRoom.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
     const camId = Math.max(1, Math.min(8, parseInt(params.get('cam'), 10) || 1));
 
-    const sessionKey = `tally_pass_${roomId}`;
-
     document.title = `Tally CAM ${camId} (${roomId})`;
     document.getElementById('camLabel').textContent = `CAM ${camId}`;
     document.getElementById('roomBadge').textContent = `ROOM: ${roomId}`;
-    document.getElementById('lockCamInfo').textContent = `CAM ${camId} · ห้อง ${roomId}`;
 
     const statusText = document.getElementById('statusText');
     const connDot = document.getElementById('connDot');
     const connText = document.getElementById('connText');
     const roomBadge = document.getElementById('roomBadge');
-    const lockOverlay = document.getElementById('lockOverlay');
-    const lockRoomName = document.getElementById('lockRoomName');
-    const lockInput = document.getElementById('lockInput');
-    const lockErr = document.getElementById('lockErr');
-
-    let requiredPassword = '';
-    let isUnlocked = false;
-    let latestCamState = 0;
 
     function applyState(state) {
       document.body.classList.remove('state-off', 'state-pvw', 'state-pgm');
-      if (!isUnlocked) {
-        document.body.classList.add('state-off');
-        statusText.textContent = 'LOCKED';
-        return;
-      }
       if (state === 2) {
         document.body.classList.add('state-pgm');
         statusText.textContent = 'ON AIR';
@@ -239,43 +143,6 @@
         statusText.textContent = 'STANDBY';
       }
     }
-
-    function evaluateLock() {
-      if (!requiredPassword) {
-        isUnlocked = true;
-        lockOverlay.classList.remove('show');
-        applyState(latestCamState);
-        return;
-      }
-
-      const savedPass = sessionStorage.getItem(sessionKey);
-      if (savedPass === requiredPassword) {
-        isUnlocked = true;
-        lockOverlay.classList.remove('show');
-        applyState(latestCamState);
-      } else {
-        isUnlocked = false;
-        lockOverlay.classList.add('show');
-        applyState(0);
-        setTimeout(() => lockInput.focus(), 100);
-      }
-    }
-
-    document.getElementById('lockForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const entered = lockInput.value;
-      if (entered === requiredPassword) {
-        sessionStorage.setItem(sessionKey, entered);
-        lockErr.textContent = '';
-        lockInput.value = '';
-        isUnlocked = true;
-        lockOverlay.classList.remove('show');
-        applyState(latestCamState);
-      } else {
-        lockErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
-        lockInput.select();
-      }
-    });
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -292,27 +159,18 @@
     });
 
     onValue(ref(db, `gostream_tally/rooms/${roomId}/name`), (snap) => {
-      const name = snap.val();
-      if (name) {
-        roomBadge.textContent = name;
-        lockRoomName.textContent = name;
+      if (snap.val()) {
+        roomBadge.textContent = snap.val();
       }
     });
 
-    onValue(ref(db, `gostream_tally/rooms/${roomId}/password`), (snap) => {
-      requiredPassword = snap.val() ? String(snap.val()) : '';
-      evaluateLock();
-    });
-
     onValue(ref(db, `gostream_tally/rooms/${roomId}/cams/${camId}`), (snap) => {
-      latestCamState = snap.val() || 0;
-      if (isUnlocked) applyState(latestCamState);
+      applyState(snap.val() || 0);
     });
 
     // แตะหน้าจอเพื่อเปิด Fullscreen + Wake Lock กันจอดับ
     let wakeLock = null;
     document.getElementById('screen').addEventListener('click', async () => {
-      if (!isUnlocked) return;
       try {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
           await document.documentElement.requestFullscreen();
