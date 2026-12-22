@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Tally Light</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Chakra Petch', sans-serif;
+      background-color: #111318;
+      color: #ffffff;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background-color 0.08s linear;
+    }
+    body.state-off { background-color: #111318; color: #6c757d; }
+    body.state-pvw { background-color: #00b84c; color: #ffffff; }
+    body.state-pgm { background-color: #e60000; color: #ffffff; }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      cursor: pointer;
+    }
+    .cam-label {
+      font-size: 22vw;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 2px;
+    }
+    .status-text {
+      font-size: 9vw;
+      font-weight: 600;
+      margin-top: 12px;
+      letter-spacing: 3px;
+    }
+    .topbar {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .badge {
+      background: rgba(0,0,0,0.45);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ff3b30;
+    }
+    .dot.ok { background: #00e676; }
+    .hint {
+      position: fixed;
+      bottom: 14px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 13px;
+      opacity: 0.75;
+    }
+
+    /* หน้าจอล็อกรหัสผ่านเข้าห้อง */
+    .lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: #0f1117;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .lock-overlay.show { display: flex; }
+    .lock-card {
+      width: 100%;
+      max-width: 340px;
+      background: #161923;
+      border: 1px solid #2d3548;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .lock-icon { font-size: 36px; margin-bottom: 8px; }
+    .lock-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; color: #f8fafc; }
+    .lock-sub { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+    .lock-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0b0d12;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 3px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .lock-input:focus { border-color: #3b82f6; }
+    .lock-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lock-btn:active { transform: scale(0.98); }
+    .lock-err {
+      color: #f87171;
+      font-size: 13px;
+      margin-top: 10px;
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body class="state-off">
+  <div class="topbar">
+    <div class="badge">
+      <span class="dot" id="connDot"></span>
+      <span id="connText">กำลังเชื่อมต่อ...</span>
+    </div>
+    <div class="badge" id="roomBadge">ROOM: -</div>
+  </div>
+
+  <div class="container" id="screen">
+    <div class="cam-label" id="camLabel">CAM 1</div>
+    <div class="status-text" id="statusText">STANDBY</div>
+  </div>
+
+  <div class="hint" id="hint">แตะหน้าจอเพื่อเปิดเต็มจอและกันหน้าจอดับ</div>
+
+  <!-- หน้าจอใส่รหัสผ่าน -->
+  <div class="lock-overlay" id="lockOverlay">
+    <form class="lock-card" id="lockForm">
+      <div class="lock-icon">🔒</div>
+      <div class="lock-title" id="lockRoomName">ห้องนี้ถูกล็อก</div>
+      <div class="lock-sub" id="lockCamInfo">กรอกรหัสผ่านเพื่อเข้าใช้งาน Tally</div>
+      <input
+        type="password"
+        id="lockInput"
+        class="lock-input"
+        placeholder="รหัสผ่านห้อง"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="lock-btn">เข้าใช้งาน</button>
+      <div class="lock-err" id="lockErr"></div>
+    </form>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDMptdLpLEdbeVFKZj82M0gyoV2m_2y5Pk",
+      authDomain: "suchartstudio-9a78d.firebaseapp.com",
+      databaseURL: "https://suchartstudio-9a78d-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "suchartstudio-9a78d",
+      storageBucket: "suchartstudio-9a78d.firebasestorage.app",
+      messagingSenderId: "953369646185",
+      appId: "1:953369646185:web:c79cbd4b012e354a6ebef8",
+      measurementId: "G-BZJ0ERKTPJ"
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const rawRoom = params.get('room') || 'default';
+    const roomId = rawRoom.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    const camId = Math.max(1, Math.min(8, parseInt(params.get('cam'), 10) || 1));
+
+    const sessionKey = `tally_pass_${roomId}`;
+
+    document.title = `Tally CAM ${camId} (${roomId})`;
+    document.getElementById('camLabel').textContent = `CAM ${camId}`;
+    document.getElementById('roomBadge').textContent = `ROOM: ${roomId}`;
+    document.getElementById('lockCamInfo').textContent = `CAM ${camId} · ห้อง ${roomId}`;
+
+    const statusText = document.getElementById('statusText');
+    const connDot = document.getElementById('connDot');
+    const connText = document.getElementById('connText');
+    const roomBadge = document.getElementById('roomBadge');
+    const lockOverlay = document.getElementById('lockOverlay');
+    const lockRoomName = document.getElementById('lockRoomName');
+    const lockInput = document.getElementById('lockInput');
+    const lockErr = document.getElementById('lockErr');
+
+    let requiredPassword = '';
+    let isUnlocked = false;
+    let latestCamState = 0;
+
+    function applyState(state) {
+      document.body.classList.remove('state-off', 'state-pvw', 'state-pgm');
+      if (!isUnlocked) {
+        document.body.classList.add('state-off');
+        statusText.textContent = 'LOCKED';
+        return;
+      }
+      if (state === 2) {
+        document.body.classList.add('state-pgm');
+        statusText.textContent = 'ON AIR';
+      } else if (state === 1) {
+        document.body.classList.add('state-pvw');
+        statusText.textContent = 'PREVIEW';
+      } else {
+        document.body.classList.add('state-off');
+        statusText.textContent = 'STANDBY';
+      }
+    }
+
+    function evaluateLock() {
+      if (!requiredPassword) {
+        isUnlocked = true;
+        lockOverlay.classList.remove('show');
+        applyState(latestCamState);
+        return;
+      }
+
+      const savedPass = sessionStorage.getItem(sessionKey);
+      if (savedPass === requiredPassword) {
+        isUnlocked = true;
+        lockOverlay.classList.remove('show');
+        applyState(latestCamState);
+      } else {
+        isUnlocked = false;
+        lockOverlay.classList.add('show');
+        applyState(0);
+        setTimeout(() => lockInput.focus(), 100);
+      }
+    }
+
+    document.getElementById('lockForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = lockInput.value;
+      if (entered === requiredPassword) {
+        sessionStorage.setItem(sessionKey, entered);
+        lockErr.textContent = '';
+        lockInput.value = '';
+        isUnlocked = true;
+        lockOverlay.classList.remove('show');
+        applyState(latestCamState);
+      } else {
+        lockErr.textContent = 'รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
+        lockInput.select();
+      }
+    });
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    onValue(ref(db, '.info/connected'), (snap) => {
+      if (snap.val() === true) {
+        connDot.classList.add('ok');
+        connText.textContent = 'ออนไลน์';
+      } else {
+        connDot.classList.remove('ok');
+        connText.textContent = 'ขาดการเชื่อมต่อ';
+        applyState(0);
+      }
+    });
+
+    onValue(ref(db, `gostream_tally/rooms/${roomId}/name`), (snap) => {
+      const name = snap.val();
+      if (name) {
+        roomBadge.textContent = name;
+        lockRoomName.textContent = name;
+      }
+    });
+
+    onValue(ref(db, `gostream_tally/rooms/${roomId}/password`), (snap) => {
+      requiredPassword = snap.val() ? String(snap.val()) : '';
+      evaluateLock();
+    });
+
+    onValue(ref(db, `gostream_tally/rooms/${roomId}/cams/${camId}`), (snap) => {
+      latestCamState = snap.val() || 0;
+      if (isUnlocked) applyState(latestCamState);
+    });
+
+    // แตะหน้าจอเพื่อเปิด Fullscreen + Wake Lock กันจอดับ
+    let wakeLock = null;
+    document.getElementById('screen').addEventListener('click', async () => {
+      if (!isUnlocked) return;
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (e) {}
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) {}
+      document.getElementById('hint').style.display = 'none';
+    });
+  </script>
+</body>
+</html>
