@@ -57,6 +57,12 @@
       pointer-events: none;
       z-index: 5;
     }
+    .left-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
     .badge {
       background: rgba(0,0,0,0.45);
       color: #fff;
@@ -66,6 +72,9 @@
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+    .badge.awake {
+      background: rgba(0, 140, 60, 0.7);
     }
     .dot {
       width: 10px;
@@ -81,15 +90,29 @@
       right: 0;
       text-align: center;
       font-size: 13px;
-      opacity: 0.75;
+      opacity: 0.85;
+      pointer-events: none;
+    }
+    /* วิดีโอเงียบสำหรับกันจอดับ (Fallback) */
+    #noSleepVideo {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+      bottom: 0;
+      left: 0;
     }
   </style>
 </head>
 <body class="state-off">
   <div class="topbar">
-    <div class="badge">
-      <span class="dot" id="connDot"></span>
-      <span id="connText">กำลังเชื่อมต่อ...</span>
+    <div class="left-badges">
+      <div class="badge">
+        <span class="dot" id="connDot"></span>
+        <span id="connText">กำลังเชื่อมต่อ...</span>
+      </div>
+      <div class="badge" id="awakeBadge">☀️ แตะจอเปิดกันจอดับ</div>
     </div>
     <div class="badge" id="roomBadge">ROOM: -</div>
   </div>
@@ -99,7 +122,9 @@
     <div class="status-text" id="statusText">STANDBY</div>
   </div>
 
-  <div class="hint" id="hint">แตะหน้าจอเพื่อเปิดเต็มจอและกันหน้าจอดับ</div>
+  <div class="hint" id="hint">แตะหน้าจอ 1 ครั้งเพื่อเปิดเต็มจอและล็อกหน้าจอให้ติดตลอด</div>
+
+  <video id="noSleepVideo" playsinline muted loop preload="auto"></video>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -128,6 +153,9 @@
     const connDot = document.getElementById('connDot');
     const connText = document.getElementById('connText');
     const roomBadge = document.getElementById('roomBadge');
+    const awakeBadge = document.getElementById('awakeBadge');
+    const hint = document.getElementById('hint');
+    const noSleepVideo = document.getElementById('noSleepVideo');
 
     function applyState(state) {
       document.body.classList.remove('state-off', 'state-pvw', 'state-pgm');
@@ -143,6 +171,92 @@
       }
     }
 
+    // ==========================================
+    // ระบบบังคับหน้าจอติดสว่างตลอด (Wake Lock + Fallback)
+    // ==========================================
+    let wakeLock = null;
+    let fallbackActive = false;
+
+    // สร้างวิดีโอ mp4 เงียบขนาดเล็กในหน่วยความจำสำหรับ Fallback
+    noSleepVideo.src = 'data:video/mp4;base64,AAAAIGZ0eXBtcDQyAAAAAG1wNDJpc29tYXZjMQAAAEhmcmVlAAAAGW1kYXQAAAGzABAHAAABthBgUYb3gAAAACZtb292AAAAbG12aGQAAAAA';
+
+    function updateAwakeUI(isActive, modeLabel) {
+      if (isActive) {
+        awakeBadge.classList.add('awake');
+        awakeBadge.textContent = modeLabel || '☀️ จอสว่างตลอด';
+        hint.style.display = 'none';
+      } else {
+        awakeBadge.classList.remove('awake');
+        awakeBadge.textContent = '☀️ แตะจอเปิดกันจอดับ';
+      }
+    }
+
+    async function enableNoSleepFallback() {
+      try {
+        await noSleepVideo.play();
+        fallbackActive = true;
+        updateAwakeUI(true, '☀️ จอสว่างตลอด (FB)');
+      } catch (e) {
+        // รอให้ผู้ใช้แตะหน้าจออีกครั้ง
+      }
+    }
+
+    async function requestKeepAwake(fromUserGesture = false) {
+      // 1) ใช้ Screen Wake Lock API (Chrome, Edge, Safari 16.4+)
+      if ('wakeLock' in navigator) {
+        try {
+          if (!wakeLock || wakeLock.released) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => {
+              if (!fallbackActive) updateAwakeUI(false);
+            });
+          }
+          updateAwakeUI(true, '☀️ จอสว่างตลอด');
+          return;
+        } catch (err) {
+          // หากถูกบล็อก (เช่น โหมดประหยัดพลังงาน) ให้ลงไปใช้ Fallback
+        }
+      }
+
+      // 2) Fallback สำหรับเบราว์เซอร์เก่า / iOS รุ่นเก่า
+      if (fromUserGesture || fallbackActive) {
+        await enableNoSleepFallback();
+      }
+    }
+
+    // ขอเปิดกันจอดับอัตโนมัติทันทีที่โหลดหน้า
+    requestKeepAwake(false);
+
+    // ขอใหม่อัตโนมัติเมื่อสลับแอปหรือแท็บกลับมาที่หน้า Tally
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        requestKeepAwake(false);
+      }
+    });
+
+    // เมื่อผู้ใช้แตะหรือคลิกหน้าจอ: เปิดเต็มจอ + บังคับเปิดกันจอดับ
+    async function handleUserActivate() {
+      try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+      } catch (e) {}
+      await requestKeepAwake(true);
+    }
+
+    document.getElementById('screen').addEventListener('click', handleUserActivate);
+    document.addEventListener('touchstart', () => requestKeepAwake(true), { passive: true });
+
+    // ตรวจสอบซ้ำทุก 30 วินาที เผื่อเบราว์เซอร์ปล่อย Wake Lock เอง
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && (!wakeLock || wakeLock.released)) {
+        requestKeepAwake(false);
+      }
+    }, 30000);
+
+    // ==========================================
+    // เชื่อมต่อ Firebase
+    // ==========================================
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
@@ -165,22 +279,6 @@
 
     onValue(ref(db, `gostream_tally/rooms/${roomId}/cams/${camId}`), (snap) => {
       applyState(snap.val() || 0);
-    });
-
-    // แตะหน้าจอเพื่อเปิด Fullscreen + Wake Lock กันจอดับ
-    let wakeLock = null;
-    document.getElementById('screen').addEventListener('click', async () => {
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          await document.documentElement.requestFullscreen();
-        }
-      } catch (e) {}
-      try {
-        if ('wakeLock' in navigator && !wakeLock) {
-          wakeLock = await navigator.wakeLock.request('screen');
-        }
-      } catch (e) {}
-      document.getElementById('hint').style.display = 'none';
     });
   </script>
 </body>
