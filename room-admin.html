@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tally Room Admin</title>
+  <title>Tally Room Admin - OSEE GoStream</title>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -42,28 +42,6 @@
     }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
     .dot.ok { background: #22c55e; }
-
-    /* ตัวเลือก Switcher */
-    .switcher-wrap {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .switcher-select {
-      background: #0f1117;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      padding: 4px 10px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .switcher-select:focus {
-      outline: none;
-      border-color: #38bdf8;
-    }
 
     button, .btn-link {
       padding: 9px 12px;
@@ -259,21 +237,6 @@
       min-height: 16px;
       word-break: break-word;
     }
-    .cam-quick-btns {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 5px;
-    }
-    .cam-quick-btn {
-      padding: 7px 6px;
-      font-size: 12px;
-      border-radius: 6px;
-      background: #1e293b;
-      color: #f8fafc;
-      border: 1px solid #334155;
-      font-weight: 700;
-    }
-    .cam-quick-btn:hover { background: #334155; }
     .cam-msg-row {
       display: flex;
       gap: 5px;
@@ -392,13 +355,7 @@
           <div class="room-id" id="roomIdLabel">Room ID: -</div>
           <div class="sub" style="margin:8px 0 0;">
             <span class="status-pill"><span class="dot" id="connDot"></span><span id="connText">กำลังเชื่อมต่อ...</span></span>
-            <label class="switcher-wrap" for="switcherSelect">
-              <span>Switcher:</span>
-              <select id="switcherSelect" class="switcher-select">
-                <option value="gostream">OSEE GoStream</option>
-                <option value="atem-mini">Blackmagic Design ATEM Mini</option>
-              </select>
-            </label>
+            <span>Switcher: <strong>OSEE GoStream</strong></span>
             <span>อัปเดตล่าสุด: <strong id="lastUpdate">-</strong></span>
           </div>
         </div>
@@ -466,11 +423,6 @@
       appId: "1:726565573886:web:9004a4f515ec3a53cd81af"
     };
 
-    const SWITCHER_LABELS = {
-      'gostream': 'OSEE GoStream',
-      'atem-mini': 'Blackmagic Design ATEM Mini'
-    };
-
     const params = new URLSearchParams(window.location.search);
     const rawRoom = params.get('room') || '';
     const roomId = rawRoom.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
@@ -489,7 +441,6 @@
     const roomIdLabelEl = document.getElementById('roomIdLabel');
     const connDot = document.getElementById('connDot');
     const connText = document.getElementById('connText');
-    const switcherSelect = document.getElementById('switcherSelect');
     const lastUpdate = document.getElementById('lastUpdate');
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
@@ -574,12 +525,6 @@
 
           <div class="cam-msg-box">
             <div class="cam-msg-preview" id="cam-msg-preview-${i}"></div>
-            <div class="cam-quick-btns">
-              <button type="button" class="cam-quick-btn" data-quick-cam="${i}" data-quick-msg="ซูมเข้า">ซูมเข้า</button>
-              <button type="button" class="cam-quick-btn" data-quick-cam="${i}" data-quick-msg="ซูมออก">ซูมออก</button>
-              <button type="button" class="cam-quick-btn" data-quick-cam="${i}" data-quick-msg="แพนซ้าย">แพนซ้าย</button>
-              <button type="button" class="cam-quick-btn" data-quick-cam="${i}" data-quick-msg="แพนขวา">แพนขวา</button>
-            </div>
             <div class="cam-msg-row">
               <input type="text" id="cam-msg-input-${i}" placeholder="ส่งข้อความถึง CAM ${i}..." />
               <button type="button" class="btn-blue" data-send-msg="${i}">ส่ง</button>
@@ -623,10 +568,8 @@
       const camReplies = roomData.camReplies || {};
       const overlay = roomData.statusOverlay;
       const hasPass = Boolean(roomData.password && String(roomData.password).length > 0);
-      const currentSwitcher = SWITCHER_LABELS[roomData.switcher] ? roomData.switcher : 'gostream';
 
-      switcherSelect.value = currentSwitcher;
-      document.title = `Admin: ${roomData.name || roomId} (${SWITCHER_LABELS[currentSwitcher]})`;
+      document.title = `Admin: ${roomData.name || roomId}`;
       roomNameEl.textContent = roomData.name || roomId;
       roomIdLabelEl.textContent = `Room ID: ${roomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
       openRoomPageBtn.href = getRoomPageUrl();
@@ -720,14 +663,6 @@
         render();
       });
 
-      // เปลี่ยน Switcher แล้วบันทึกลง Firebase ทันที
-      switcherSelect.addEventListener('change', async () => {
-        await update(ref(db, `gostream_tally/rooms/${roomId}`), {
-          switcher: switcherSelect.value,
-          updatedAt: Date.now()
-        });
-      });
-
       document.getElementById('unlockForm').addEventListener('submit', (e) => {
         e.preventDefault();
         if (!roomData) return;
@@ -784,14 +719,6 @@
       });
 
       camGridEl.addEventListener('click', async (e) => {
-        const quickBtn = e.target.closest('button[data-quick-cam]');
-        if (quickBtn) {
-          const camId = quickBtn.dataset.quickCam;
-          const text = quickBtn.dataset.quickMsg;
-          await set(ref(db, `gostream_tally/rooms/${roomId}/camMessages/${camId}`), text);
-          return;
-        }
-
         const clearReplyBtn = e.target.closest('button[data-clear-reply]');
         if (clearReplyBtn) {
           const camId = clearReplyBtn.dataset.clearReply;
