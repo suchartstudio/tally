@@ -14,7 +14,7 @@
       margin: 0;
       padding: 18px;
     }
-    .wrap { max-width: 1060px; margin: 0 auto; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     .panel {
       background: #161923;
       border: 1px solid #262c3d;
@@ -78,6 +78,30 @@
     }
     .room-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .room-id { font-size: 12px; color: #94a3b8; font-family: monospace; margin-top: 4px; }
+
+    .switcher-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #0f1117;
+      border: 1px solid #262c3d;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .switcher-bar label { font-size: 12px; color: #94a3b8; }
+    .switcher-bar select, .switcher-bar input {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #161923;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .switcher-bar select { min-width: 210px; }
+    .switcher-bar input { width: 170px; }
 
     .cmd-box {
       display: flex;
@@ -186,12 +210,7 @@
       margin: 12px auto;
       display: block;
     }
-    .modal-url {
-      font-size: 11px;
-      color: #94a3b8;
-      word-break: break-all;
-      margin-bottom: 12px;
-    }
+    .modal-url { font-size: 11px; color: #94a3b8; word-break: break-all; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -233,11 +252,26 @@
         <div class="room-actions">
           <a class="btn-link btn-blue btn-sm" id="openRoomPageBtn" href="#" target="_blank">เปิดหน้า room.html</a>
           <button class="btn-off btn-sm" id="copyRoomPageBtn">คัดลอกลิงก์ห้อง</button>
-          <button class="btn-warn btn-sm" id="switcherBtn">ตั้งค่า Switcher / IP</button>
           <button class="btn-warn btn-sm" id="passwordBtn">ตั้ง/แก้รหัสผ่าน</button>
           <button class="btn-off btn-sm" id="renameBtn">แก้ชื่อห้อง</button>
           <button class="btn-off btn-sm" id="resetBtn">ล้างสถานะ (OFF)</button>
         </div>
+      </div>
+
+      <!-- แถบเลือก Switcher ประจำห้อง -->
+      <div class="switcher-bar">
+        <label for="switcherSelect">รุ่น Switcher:</label>
+        <select id="switcherSelect">
+          <option value="gostream">OSEE GoStream</option>
+          <option value="feelworld_l1">1. FEELWORLD LIVEPRO L1</option>
+          <option value="cinetreak_mixer_plus">2. CineTreak Mixer Plus</option>
+          <option value="atem">3. Blackmagic ATEM</option>
+          <option value="devicewell_hds7105p">4. Devicewell HDS7105P</option>
+          <option value="rgblink_mini_v3">5. RGBlink MINI V3</option>
+        </select>
+        <label for="switcherIpInput">IP (สำหรับ ATEM):</label>
+        <input type="text" id="switcherIpInput" placeholder="192.168.1.240" />
+        <button type="button" class="btn-blue btn-sm" id="saveSwitcherBtn">บันทึก Switcher</button>
       </div>
 
       <div class="cmd-box">
@@ -267,14 +301,13 @@
     import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyDMptdLpLEdbeVFKZj82M0gyoV2m_2y5Pk",
-      authDomain: "suchartstudio-9a78d.firebaseapp.com",
-      databaseURL: "https://suchartstudio-9a78d-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "suchartstudio-9a78d",
-      storageBucket: "suchartstudio-9a78d.firebasestorage.app",
-      messagingSenderId: "953369646185",
-      appId: "1:953369646185:web:c79cbd4b012e354a6ebef8",
-      measurementId: "G-BZJ0ERKTPJ"
+      apiKey: "AIzaSyDcs-KtuVNXrp34_Qxpo0tc3ScU6jBHUek",
+      authDomain: "tally-ff3aa.firebaseapp.com",
+      databaseURL: "https://tally-ff3aa-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tally-ff3aa",
+      storageBucket: "tally-ff3aa.firebasestorage.app",
+      messagingSenderId: "726565573886",
+      appId: "1:726565573886:web:9004a4f515ec3a53cd81af"
     };
 
     const params = new URLSearchParams(window.location.search);
@@ -298,6 +331,9 @@
     const lastUpdate = document.getElementById('lastUpdate');
     const openRoomPageBtn = document.getElementById('openRoomPageBtn');
     const copyRoomPageBtn = document.getElementById('copyRoomPageBtn');
+    const switcherSelect = document.getElementById('switcherSelect');
+    const switcherIpInput = document.getElementById('switcherIpInput');
+    const saveSwitcherBtn = document.getElementById('saveSwitcherBtn');
     const bridgeCmdEl = document.getElementById('bridgeCmd');
     const camGridEl = document.getElementById('camGrid');
 
@@ -309,26 +345,17 @@
     let roomData = null;
 
     function getCamUrl(camId) {
-      const base = new URL('./cam.html', window.location.href).href;
-      return `${base}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
+      return `${new URL('./cam.html', window.location.href).href}?room=${encodeURIComponent(roomId)}&cam=${camId}`;
     }
 
     function getRoomPageUrl() {
-      const base = new URL('./room.html', window.location.href).href;
-      return `${base}?room=${encodeURIComponent(roomId)}`;
+      return `${new URL('./room.html', window.location.href).href}?room=${encodeURIComponent(roomId)}`;
     }
 
     function isUnlocked(room) {
       const pass = room?.password ? String(room.password) : '';
       if (!pass) return true;
       return sessionStorage.getItem(sessionKey) === pass;
-    }
-
-    function formatSwitcherSummary(room) {
-      const type = room?.switcherType || 'gostream';
-      const ip = (room?.switcherIp || '').trim();
-      if (type === 'atem') return ip ? `ATEM (${ip})` : 'ATEM (ยังไม่ระบุ IP)';
-      return 'GoStream';
     }
 
     function render() {
@@ -362,8 +389,14 @@
 
       document.title = `Admin: ${roomData.name || roomId}`;
       roomNameEl.textContent = roomData.name || roomId;
-      roomIdLabelEl.textContent = `Room ID: ${roomId} · ${formatSwitcherSummary(roomData)} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
+      roomIdLabelEl.textContent = `Room ID: ${roomId} · ${hasPass ? '🔒 ล็อกด้วยรหัสผ่าน' : '🔓 ไม่ได้ตั้งรหัสผ่าน'}`;
       openRoomPageBtn.href = getRoomPageUrl();
+      if (document.activeElement !== switcherSelect) {
+        switcherSelect.value = roomData.switcherType || 'gostream';
+      }
+      if (document.activeElement !== switcherIpInput) {
+        switcherIpInput.value = roomData.switcherIp || '';
+      }
       bridgeCmdEl.textContent = `node bridge.js ${roomId}`;
       lastUpdate.textContent = roomData.updatedAt ? new Date(roomData.updatedAt).toLocaleTimeString('th-TH') : '-';
 
@@ -427,21 +460,14 @@
         }
       });
 
-      document.getElementById('switcherBtn').addEventListener('click', async () => {
-        if (!roomData) return;
-        const currentType = (roomData.switcherType || 'gostream').toLowerCase();
-        const inputType = prompt('พิมพ์ประเภท Switcher: gostream หรือ atem', currentType);
-        if (inputType === null) return;
-        const nextType = inputType.trim().toLowerCase() === 'atem' ? 'atem' : 'gostream';
-        const nextIp = nextType === 'atem'
-          ? (prompt('กรอก IP ของ Blackmagic ATEM:', roomData.switcherIp || '') || '').trim()
-          : '';
-
+      saveSwitcherBtn.addEventListener('click', async () => {
         await update(ref(db, `gostream_tally/rooms/${roomId}`), {
-          switcherType: nextType,
-          switcherIp: nextIp,
+          switcherType: switcherSelect.value,
+          switcherIp: switcherIpInput.value.trim(),
           updatedAt: Date.now()
         });
+        saveSwitcherBtn.textContent = 'บันทึกแล้ว';
+        setTimeout(() => (saveSwitcherBtn.textContent = 'บันทึก Switcher'), 1200);
       });
 
       camGridEl.addEventListener('click', async (e) => {
@@ -512,11 +538,8 @@
           password: nextPass,
           updatedAt: Date.now()
         });
-        if (nextPass) {
-          sessionStorage.setItem(sessionKey, nextPass);
-        } else {
-          sessionStorage.removeItem(sessionKey);
-        }
+        if (nextPass) sessionStorage.setItem(sessionKey, nextPass);
+        else sessionStorage.removeItem(sessionKey);
       });
 
       copyRoomPageBtn.addEventListener('click', async () => {
